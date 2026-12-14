@@ -35,6 +35,7 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.wrap{margin:14px auto}.panel{padding:14px}#editor{min-height:270px}}
 </style>
 <link rel="manifest" href="manifest.json">
+<style>.result:empty{display:none}</style>
 </head>
 <body>
 <header><div class="brand"><div class="logo">قلم</div><div><h1>AI Writing & Research Studio</h1><p>تحریر، اصلاح، ادبی نکھار اور سیمینار ریسرچ کا مرکز</p></div></div></header>
@@ -56,7 +57,7 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
           <div class="field"><label>تحریر کی نوعیت</label><select id="genre"><option>عام مضمون</option><option>تقریر</option><option>تصنیف</option><option>علمی مقالہ</option><option>ناول</option><option>مکالمہ</option><option>درخواست</option><option>اعلان</option><option>سرکلر</option><option>تمہید</option><option>دیباچہ</option><option>سوال و جواب</option><option>تعارفی تحریر</option><option>دعوت نامہ</option><option>تعزیتی تحریر</option></select></div>
         </div>
         <label for="editor">اپنی عبارت یہاں لکھیں یا فائل سے متن شامل کریں</label>
-        <textarea id="editor" placeholder="یہاں اپنا مضمون، پیراگراف، تقریر یا عبارت درج کریں..."></textarea>
+        <textarea id="editor"></textarea>
         <div class="row" style="justify-content:space-between;margin-top:9px">
           <div class="small" id="counts">0 الفاظ • 0 حروف</div>
           <div class="row"><button class="ghost" id="openText">TXT فائل کھولیں</button><input class="hidden" type="file" id="textFile" accept=".txt,text/plain"></div>
@@ -72,9 +73,9 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
           <button id="clean" class="ghost">Clean Text</button>
           <button id="copy" class="ghost">متن کاپی کریں</button>
         </div>
-        <div class="notice">Gemini کنکشن کے بعد تحریری AI ٹولز استعمال کیے جا سکتے ہیں۔ بہتر نتائج کے لیے متن کی زبان اور تحریر کا انداز منتخب کریں۔ لمبی تحریر کو حصوں میں بھیجیں۔</div>
+        
         <h3>نتیجہ</h3>
-        <div id="result" class="result">AI نتیجہ یہاں ظاہر ہوگا۔</div>
+        <div id="result" class="result"></div>
         <div class="row" style="margin-top:10px"><button id="apply" class="secondary">نتیجہ اصل تحریر میں شامل کریں</button><button id="download" class="ghost">TXT ڈاؤن لوڈ</button></div>
         <div id="writeStatus" class="status">آپ کی تحریر اسی براؤزر میں خودکار محفوظ ہوتی ہے۔</div>
       </main>
@@ -99,13 +100,13 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
         <div class="field"><label>زبان</label><select id="letterLang"><option>اردو</option><option>عربی</option><option>گجراتی</option><option>English</option><option>हिन्दी</option></select></div>
       </div>
       <label>اپنی بات سادہ لفظوں میں لکھیں</label>
-      <textarea id="letterAsk" rows="4" placeholder="مثلاً: بھائی کی شادی ہے، 15 تا 17 دسمبر تین دن کی چھٹی چاہیے"></textarea>
+      <textarea id="letterAsk" rows="4"></textarea>
       <div class="row">
-        <div class="field"><label>کس کے نام</label><input id="letterTo" placeholder="مثلاً: مہتمم صاحب"></div>
-        <div class="field"><label>کس کی طرف سے</label><input id="letterFrom" placeholder="نام، عہدہ / جماعت"></div>
+        <div class="field"><label>کس کے نام</label><input id="letterTo"></div>
+        <div class="field"><label>کس کی طرف سے</label><input id="letterFrom"></div>
       </div>
       <div class="row" style="margin-top:10px"><button id="letterGo">لکھ دیں</button><button id="letterCopy" class="ghost">کاپی کریں</button></div>
-      <div id="letterResult" class="result" dir="auto" style="white-space:pre-wrap">تحریر یہاں آئے گی۔</div>
+      <div id="letterResult" class="result" dir="auto" style="white-space:pre-wrap"></div>
     </div>
   </section>
 
@@ -114,8 +115,8 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
       <main class="panel">
         <h2>Seminar Research Studio</h2>
         <div class="row">
-          <div class="field"><label>سیمینار کا نام</label><input id="seminarName" placeholder="مثلاً: حدیث و علومِ حدیث میں خدمات"></div>
-          <div class="field"><label>ذیلی عنوان</label><input id="subTitle" placeholder="مثلاً: امام ابوحنیفہؒ کی خدماتِ حدیث"></div>
+          <div class="field"><label>سیمینار کا نام</label><input id="seminarName"></div>
+          <div class="field"><label>ذیلی عنوان</label><input id="subTitle"></div>
         </div>
         <h3>مقالات اپ لوڈ کریں</h3>
         <div class="filebox">
@@ -129,13 +130,13 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
         <h3>تلخیص کی تیاری</h3>
         <div class="row">
           <div class="field"><label>تلخیص کا طریقہ</label><select id="summaryMode"><option>خودکار جامع تلخیص</option><option>اہم نکات کی فہرست</option><option>ہر مقالہ نگار کی الگ تلخیص</option></select></div>
-          <div class="field"><label>مقالہ نگاروں کے نام</label><input id="authors" placeholder="ہر نام الگ لائن میں"></div>
+          <div class="field"><label>مقالہ نگاروں کے نام</label><input id="authors"></div>
         </div>
         <label>منتخب نکات / اضافی ہدایات</label>
-        <textarea id="researchNotes" rows="5" placeholder="یہاں منتخب نکات یا تلخیص کے لیے ہدایات لکھیں..."></textarea>
+        <textarea id="researchNotes" rows="5"></textarea>
         <div class="row" style="margin-top:10px"><button id="summaryAI">تلخیص تیار کریں</button><button class="secondary" id="coverageAI">رہ جانے والے نکات</button><button class="ghost" id="verifyAI">حوالہ جات کی جانچ</button></div>
         <div class="notice">اصل فائلیں تبدیل نہیں ہوتیں۔ AI کی جانچ کے بعد بھی حوالے اصل مقالے سے خود ملائیں۔</div>
-        <h3>سیمینار نتیجہ</h3><div id="seminarResult" class="result">تلخیص اور تحقیقی رپورٹ یہاں ظاہر ہوگی۔</div>
+        <h3>سیمینار نتیجہ</h3><div id="seminarResult" class="result"></div>
         <button id="seminarDownload" class="ghost" style="margin-top:10px">رپورٹ TXT ڈاؤن لوڈ</button>
       </main>
       <aside class="panel">
@@ -163,10 +164,8 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
 </div>
 <footer>AI Writing & Research Studio • ابتدائی مفت ورژن • آپ کا کام اسی براؤزر میں محفوظ ہوتا ہے</footer>
 <script type="module">
-import * as pdfjsLib from "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
-import mammoth from "https://esm.sh/mammoth@1.9.0";
-pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
-
+/* loaded only when a file is read, so a blocked CDN cannot stop the whole app */
+async function loadPdf(){const l=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");l.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";return l}
 const $ = id => document.getElementById(id);
 const editor = $("editor"), result = $("result");
 let currentResult = "";
@@ -199,7 +198,7 @@ if (old) { editor.value = old; stats(); }
 $("saveNow").onclick = save;
 $("clear").onclick = () => {
   if (confirm("کیا موجودہ تحریر صاف کرکے نئی تحریر شروع کرنی ہے؟")) {
-    editor.value = ""; result.textContent = "AI نتیجہ یہاں ظاہر ہوگا۔"; currentResult = ""; stats(); save();
+    editor.value = ""; result.textContent = ""; currentResult = ""; stats(); save();
   }
 };
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
@@ -307,12 +306,12 @@ async function extractPaper(file) {
   if (file.size > MAX_FILE_BYTES) throw new Error('فائل 35 MB سے بڑی ہے۔');
   if (ext === 'txt') return await file.text();
   if (ext === 'docx') {
-    const result = await mammoth.extractRawText({arrayBuffer: await file.arrayBuffer()});
+    const result = await (await import("https://esm.sh/mammoth@1.9.0")).default.extractRawText({arrayBuffer: await file.arrayBuffer()});
     return result.value || '';
   }
   if (ext === 'pdf') {
     const bytes = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({data: bytes.slice(0)}).promise;
+    const pdf = await (await loadPdf()).getDocument({data: bytes.slice(0)}).promise;
     const pages = [];
     for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
       const page = await pdf.getPage(pageNo);
@@ -552,6 +551,35 @@ $("letterResult").after(rowOf(el("label","Print / PDF میں لیٹر ہیڈ ش�
 /* ---- install as app ---- */
 let ip;const inst=el("button","📲 ایپ انسٹال کریں","secondary",()=>{ip.prompt();inst.hidden=true});inst.hidden=true;document.querySelector("header").append(inst);
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();ip=e;inst.hidden=false});
+/* ---- one clear button for every text box ---- */
+for(const [id,after] of [["editor"],["result",()=>{currentResult=""}],["letterAsk"],["letterResult"],["researchNotes"],["seminarResult",()=>{store("qalam_seminar","");store("qalam_summary","")}]]){
+  const box=$(id), isInput="value" in box;
+  const b=el("button","✖ متن مٹائیں","ghost",()=>{
+    if(!(isInput?box.value:box.textContent)||!confirm("یہ متن مٹا دیں؟"))return;
+    if(id==="editor")keep();
+    if(isInput)box.value="";else box.textContent="";
+    after?.(); box.dispatchEvent(new Event("input"));
+    if(id==="editor"){stats();save()}
+  });
+  box.after(rowOf(b));
+}
+/* ---- text from an audio file ---- */
+const au=document.createElement("input");au.type="file";au.accept="audio/*,.opus,.m4a";au.hidden=true;
+const auBtn=el("button","🎧 آڈیو فائل سے متن","secondary",()=>au.click());
+au.onchange=async()=>{
+  const f=au.files[0];au.value="";if(!f)return;
+  if(f.size>14*1024*1024){alert("آڈیو 14 MB سے چھوٹی رکھیں؛ لمبی ریکارڈنگ کے ٹکڑے کرلیں۔");return}
+  const ext=f.name.split(".").pop().toLowerCase();
+  const mime={mp3:"audio/mp3",wav:"audio/wav",m4a:"audio/mp4",mp4:"audio/mp4",opus:"audio/ogg",ogg:"audio/ogg",aac:"audio/aac",flac:"audio/flac"}[ext]||f.type;
+  auBtn.disabled=true;auBtn.textContent="سن کر لکھا جا رہا ہے…";
+  try{
+    const u=new Uint8Array(await f.arrayBuffer());let bin="";for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode(...u.subarray(i,i+32768));
+    const t=await askAI("اس آڈیو کی بات ہو بہو لکھیں۔ ہر زبان کو اسی کے رسم الخط میں لکھیں (اردو، عربی، گجراتی وغیرہ)، ترجمہ یا خلاصہ نہ کریں۔ جو سمجھ نہ آئے وہاں [غیر واضح] لکھیں۔ صرف متن دیں۔",[{inlineData:{mimeType:mime,data:btoa(bin)}}]);
+    keep();editor.value+=(editor.value?"\n\n":"")+t;stats();save();
+  }catch(e){alert("آڈیو سے متن نہیں نکلا: "+e.message)}
+  auBtn.disabled=false;auBtn.textContent="🎧 آڈیو فائل سے متن";
+};
+editor.before(rowOf(auBtn,au));
 stats();
 </script>
 </body></html>
