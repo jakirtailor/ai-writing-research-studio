@@ -561,7 +561,9 @@ for(const [id,after] of [["editor"],["result",()=>{currentResult=""}],["letterAs
     after?.(); box.dispatchEvent(new Event("input"));
     if(id==="editor"){stats();save()}
   });
-  box.after(rowOf(b));
+  const wrap=rowOf(b);box.after(wrap);
+  const sync=()=>{wrap.style.display=(isInput?box.value:box.textContent).trim()?"":"none"};
+  sync();setInterval(sync,400);
 }
 /* ---- text from an audio file ---- */
 const au=document.createElement("input");au.type="file";au.accept="audio/*,.opus,.m4a";au.hidden=true;
