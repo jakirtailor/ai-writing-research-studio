@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b35">
+<title>AI Writing & Research Studio</title>
+<style>
+:root{--bg:#f4f7f5;--panel:#fff;--ink:#18312d;--muted:#71817c;--line:#e1e9e5;--brand:#176b58;--brand2:#e6f3ee;--gold:#c28b35;--shadow:0 10px 30px rgba(22,57,47,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Naskh Arabic","Noto Sans Arabic",sans-serif}
+header{background:linear-gradient(120deg,#153e36,#1b6654);color:#fff;padding:22px max(18px,calc((100% - 1180px)/2));}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:#ffffff20;display:grid;place-items:center;font-size:25px}
+h1{font-size:21px;margin:0}header p{margin:5px 0 0;color:#d6e9e2;font-size:13px}
+.wrap{max-width:1180px;margin:22px auto;padding:0 16px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab,button,select{font:inherit}.tab{border:1px solid var(--line);background:#fff;padding:11px 16px;border-radius:12px;color:var(--ink);cursor:pointer}
+.tab.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.layout{display:grid;grid-template-columns: minmax(0,1fr) 300px;gap:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+h2{font-size:18px;margin:0 0 14px}h3{font-size:15px;margin:18px 0 9px}
+label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+textarea,input,select{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;color:var(--ink);outline:none}
+textarea:focus,input:focus,select:focus{border-color:var(--brand)}
+#editor{min-height:340px;resize:vertical;line-height:1.9;font-size:16px}
+.row{display:flex;gap:9px;flex-wrap:wrap}.field{flex:1;min-width:145px;margin-bottom:12px}
+button{border:0;border-radius:11px;padding:10px 14px;cursor:pointer;background:var(--brand);color:#fff}
+button.secondary{background:var(--brand2);color:var(--brand)}button.ghost{background:#f2f5f3;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.small{font-size:12px;color:var(--muted);line-height:1.7}.status{padding:10px 12px;border-radius:11px;background:#f4f7f5;color:var(--muted);font-size:13px;margin-top:12px}
+.toolgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.toolgrid button{min-height:44px}
+.result{white-space:pre-wrap;line-height:1.9;background:#f8faf9;border:1px solid var(--line);border-radius:12px;padding:13px;min-height:90px;margin-top:10px}
+.hidden{display:none!important}.metric{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0;font-size:13px}
+.filebox{border:1.5px dashed #b9ccc4;border-radius:14px;padding:18px;text-align:center;background:#fbfdfc}
+.filelist{margin-top:10px}.fileitem{display:flex;justify-content:space-between;gap:8px;padding:9px;border-bottom:1px solid var(--line);font-size:13px}
+footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
+.notice{border-right:3px solid var(--gold);background:#fff8eb;padding:11px 13px;border-radius:10px;font-size:13px;line-height:1.7;margin:12px 0}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.wrap{margin:14px auto}.panel{padding:14px}#editor{min-height:270px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">قلم</div><div><h1>AI Writing & Research Studio</h1><p>تحریر، اصلاح، ادبی نکھار اور سیمینار ریسرچ کا مرکز</p></div></div></header>
+<div class="wrap">
+  <nav class="tabs">
+    <button class="tab active" data-tab="writing">تحریر و تدوین</button>
+    <button class="tab" data-tab="seminar">سیمینار ریسرچ</button>
+    <button class="tab" data-tab="settings">AI کنکشن</button>
+  </nav>
+
+  <section id="writing">
+    <div class="layout">
+      <main class="panel">
+        <h2>تحریری ایڈیٹر</h2>
+        <div class="row">
+          <div class="field"><label>زبان</label><select id="lang"><option value="اردو">اردو</option><option value="عربی">عربی</option><option value="گجراتی">گجراتی</option><option value="English">English</option><option value="हिन्दी">हिन्दी</option></select></div>
+          <div class="field"><label>تحریر کا انداز</label><select id="style"><option>پروفیشنل مصنفانہ</option><option>آسان اور عام فہم</option><option>رسمی</option><option>ادبی</option><option>علمی و تحقیقی</option></select></div>
+          <div class="field"><label>تحریر کی نوعیت</label><select id="genre"><option>عام مضمون</option><option>تقریر</option><option>تصنیف</option><option>علمی مقالہ</option><option>ناول</option><option>مکالمہ</option><option>درخواست</option><option>اعلان</option><option>سرکلر</option><option>تمہید</option></select></div>
+        </div>
+        <label for="editor">اپنی عبارت یہاں لکھیں یا فائل سے متن شامل کریں</label>
+        <textarea id="editor" placeholder="یہاں اپنا مضمون، پیراگراف، تقریر یا عبارت درج کریں..."></textarea>
+        <div class="row" style="justify-content:space-between;margin-top:9px">
+          <div class="small" id="counts">0 الفاظ • 0 حروف</div>
+          <div class="row"><button class="ghost" id="openText">TXT فائل کھولیں</button><input class="hidden" type="file" id="textFile" accept=".txt,text/plain"></div>
+        </div>
+        <h3>تحریری ٹولز</h3>
+        <div class="toolgrid">
+          <button id="proofread">پروف ریڈنگ</button>
+          <button id="polish" class="secondary">عبارت کا ادبی نکھار</button>
+          <button id="paragraphs" class="secondary">پیراگراف درست کریں</button>
+          <button id="headings" class="secondary">ذیلی عنوانات تجویز کریں</button>
+          <button id="story" class="secondary">بچوں کے لیے آسان بنائیں</button>
+          <button id="arabic" class="secondary">عربی اعراب / اعراب ہٹائیں</button>
+          <button id="clean" class="ghost">Clean Text</button>
+          <button id="copy" class="ghost">متن کاپی کریں</button>
+        </div>
+        <div class="notice">Gemini کنکشن کے بعد تحریری AI ٹولز استعمال کیے جا سکتے ہیں۔ بہتر نتائج کے لیے متن کی زبان اور تحریر کا انداز منتخب کریں۔ لمبی تحریر کو حصوں میں بھیجیں۔</div>
+        <h3>نتیجہ</h3>
+        <div id="result" class="result">AI نتیجہ یہاں ظاہر ہوگا۔</div>
+        <div class="row" style="margin-top:10px"><button id="apply" class="secondary">نتیجہ اصل تحریر میں شامل کریں</button><button id="download" class="ghost">TXT ڈاؤن لوڈ</button></div>
+        <div id="writeStatus" class="status">آپ کی تحریر اسی براؤزر میں خودکار محفوظ ہوتی ہے۔</div>
+      </main>
+      <aside class="panel">
+        <h2>دستاویز کی معلومات</h2>
+        <div class="metric"><span>الفاظ</span><b id="wordMetric">0</b></div>
+        <div class="metric"><span>حروف</span><b id="charMetric">0</b></div>
+        <div class="metric"><span>پیراگراف</span><b id="paraMetric">0</b></div>
+        <h3>مزید سہولیات</h3>
+        <p class="small">اگلے مرحلے میں AI API کنکشن کے بعد مکمل Proofreading، تین متبادل ادبی اسالیب، حوالہ جاتی جانچ، DOCX/PDF اور طویل متن کی Background Processing فعال کی جائے گی۔</p>
+        <button class="ghost" id="saveNow" style="width:100%">ابھی محفوظ کریں</button>
+        <button class="ghost" id="clear" style="width:100%;margin-top:8px">نئی تحریر شروع کریں</button>
+      </aside>
+    </div>
+  </section>
+
+  <section id="seminar" class="hidden">
+    <div class="layout">
+      <main class="panel">
+        <h2>Seminar Research Studio</h2>
+        <div class="row">
+          <div class="field"><label>سیمینار کا نام</label><input id="seminarName" placeholder="مثلاً: حدیث و علومِ حدیث میں خدمات"></div>
+          <div class="field"><label>ذیلی عنوان</label><input id="subTitle" placeholder="مثلاً: امام ابوحنیفہؒ کی خدماتِ حدیث"></div>
+        </div>
+        <h3>مقالات اپ لوڈ کریں</h3>
+        <div class="filebox">
+          <p>ایک ہی ذیلی عنوان کے متعدد مقالے شامل کریں</p>
+          <input type="file" id="paperFiles" multiple accept=".pdf,.doc,.docx,.txt">
+          <p class="small">PDF، DOC، DOCX اور TXT فائلیں منتخب کی جاسکتی ہیں۔ اصل فائلیں اس ابتدائی ورژن میں اپ لوڈ نہیں ہوتیں؛ فی الحال صرف فہرست مقامی طور پر دکھائی جاتی ہے۔</p>
+        </div>
+        <div id="paperList" class="filelist"></div>
+        <h3>تلخیص کی تیاری</h3>
+        <div class="row">
+          <div class="field"><label>تلخیص کا طریقہ</label><select id="summaryMode"><option>خودکار جامع تلخیص</option><option>منتخب نکات کی بنیاد پر</option><option>ہر مقالہ نگار کی الگ تلخیص</option></select></div>
+          <div class="field"><label>مقالہ نگاروں کے نام</label><input id="authors" placeholder="ہر نام الگ لائن میں"></div>
+        </div>
+        <label>منتخب نکات / اضافی ہدایات</label>
+        <textarea id="researchNotes" rows="5" placeholder="یہاں منتخب نکات یا تلخیص کے لیے ہدایات لکھیں..."></textarea>
+        <div class="row" style="margin-top:10px"><button id="summaryAI">تلخیص تیار کریں</button><button class="secondary" id="coverageAI">مقالہ نگاروں کی کاوش کا جائزہ</button><button class="ghost" id="verifyAI">حوالہ جات کی جانچ</button></div>
+        <div class="notice">سیمینار کے AI تجزیے، PDF متن نکالنے، OCR اور حوالہ جاتی تصدیق کو فعال کرنے کے لیے Firebase/AI کنکشن اور Document Processing شامل کرنا باقی ہے۔ اس ڈیمو میں فائلیں سرور پر نہیں بھیجی جاتیں۔</div>
+        <h3>سیمینار نتیجہ</h3><div id="seminarResult" class="result">تلخیص اور تحقیقی رپورٹ یہاں ظاہر ہوگی۔</div>
+        <button id="seminarDownload" class="ghost" style="margin-top:10px">رپورٹ TXT ڈاؤن لوڈ</button>
+      </main>
+      <aside class="panel">
+        <h2>سیمینار ورک فلو</h2>
+        <div class="metric"><span>منتخب فائلیں</span><b id="fileCount">0</b></div>
+        <div class="metric"><span>مقالہ نگار</span><b id="authorCount">0</b></div>
+        <h3>لازمی تحقیقی اصول</h3>
+        <p class="small">اصل مقالات محفوظ رہیں گے۔ ہر پیراگراف کے ساتھ اصل مقالہ نگار اور صفحہ نمبر منسلک ہوگا۔ غیر مصدقہ حوالہ Verified نہیں دکھایا جائے گا۔ کسی مقالہ نگار کا منفرد نکتہ ضائع نہیں کیا جائے گا۔</p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="settings" class="hidden">
+    <div class="panel">
+      <h2>AI کنکشن اور مفت سیٹ اپ</h2>
+      <p>اس اسٹوڈیو کے AI فیچرز کو مفت درجے کے Gemini Developer API کے ذریعے Firebase AI Logic سے جوڑا جاسکتا ہے۔ Firebase AI Logic خود no-cost سروس ہے، مگر Gemini API کے مفت درجے کی ماڈل دستیابی اور استعمال کی حدود لاگو ہوتی ہیں۔</p>
+      <ol class="small">
+        <li>Firebase Console میں اپنا پروجیکٹ کھولیں۔</li>
+        <li>Firebase AI Logic فعال کریں۔</li>
+        <li>Gemini Developer API provider منتخب کریں۔</li>
+        <li>اپنی Web App کی Firebase configuration فراہم کریں۔</li>
+        <li>App Check اور مناسب Security Rules ترتیب دیں۔</li>
+      </ol>
+      <div class="notice">اہم: Gemini API key کو HTML یا JavaScript میں براہِ راست نہ رکھیں۔ Firebase AI Logic کا محفوظ طریقہ استعمال کریں۔ مفت درجے میں بھی حساس یا خفیہ علمی مواد بھیجنے سے پہلے فراہم کنندہ کی ڈیٹا پالیسی دیکھیں۔</div>
+      <div class="row" style="margin-top:14px">
+        <div class="field"><label>Gemini ماڈل</label><select id="modelChoice"><option value="gemini-4-hydrogen">gemini-4-hydrogen (موجودہ دستاویزات کے مطابق)</option><option value="gemini-2.5-flash">gemini-2.5-flash (اگر آپ کے پروجیکٹ میں دستیاب ہو)</option></select></div>
+      </div>
+      <div class="row"><button id="testAI">AI کنکشن ٹیسٹ کریں</button><span class="small" id="aiStatus">Firebase کنکشن شروع کیا جا رہا ہے…</span></div>
+      <p class="small">Firebase Web App configuration اس ورژن میں شامل ہے۔ App Check ابھی رجسٹر نہیں؛ اسے ویب سائٹ کے اصل Domain پر تعینات کرنے کے بعد فعال کریں۔</p>
+    </div>
+  </section>
+</div>
+<footer>AI Writing & Research Studio • ابتدائی مفت ورژن • آپ کا کام اسی براؤزر میں محفوظ ہوتا ہے</footer>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-ai.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCdAYtCHmYhGtAyAc8Md62WvxmoejJVH44",
+  authDomain: "ai-writing-research-studio.firebaseapp.com",
+  projectId: "ai-writing-research-studio",
+  storageBucket: "ai-writing-research-studio.firebasestorage.app",
+  messagingSenderId: "115745281504",
+  appId: "1:115745281504:web:551d793fd8ef2212fb0785"
+};
+
+const $ = id => document.getElementById(id);
+const editor = $("editor"), result = $("result");
+let currentResult = "";
+let model = null;
+let firebaseApp = null;
+let aiReady = false;
+let busy = false;
+
+function initFirebaseAI() {
+  try {
+    firebaseApp = firebaseApp || initializeApp(firebaseConfig);
+    const ai = getAI(firebaseApp, { backend: new GoogleAIBackend() });
+    model = getGenerativeModel(ai, { model: $("modelChoice")?.value || "gemini-4-hydrogen" });
+    aiReady = true;
+    if ($("aiStatus")) $("aiStatus").textContent = "Firebase AI Logic تیار ہے؛ ایک ٹیسٹ درخواست سے تصدیق کریں۔";
+  } catch (err) {
+    aiReady = false;
+    if ($("aiStatus")) $("aiStatus").textContent = "ابتدائی کنکشن میں مسئلہ: " + err.message;
+  }
+}
+initFirebaseAI();
+
+function stats() {
+  const t = editor.value;
+  const words = t.trim() ? t.trim().split(/\s+/u).length : 0;
+  const paras = t.split(/\n\s*\n/u).filter(x => x.trim()).length;
+  $("counts").textContent = `${words} الفاظ • ${t.length} حروف`;
+  $("wordMetric").textContent = words;
+  $("charMetric").textContent = t.length;
+  $("paraMetric").textContent = paras;
+}
+function save() {
+  try {
+    localStorage.setItem("wrstudio_draft", editor.value);
+    localStorage.setItem("wrstudio_updated", new Date().toISOString());
+    $("writeStatus").textContent = "محفوظ ہوگیا • " + new Date().toLocaleTimeString();
+  } catch (e) {
+    $("writeStatus").textContent = "محفوظ نہیں ہوسکا: براؤزر اسٹوریج دستیاب نہیں۔";
+  }
+}
+editor.addEventListener("input", () => {
+  stats();
+  clearTimeout(window.saveTimer);
+  window.saveTimer = setTimeout(save, 500);
+});
+const old = localStorage.getItem("wrstudio_draft");
+if (old) { editor.value = old; stats(); }
+$("saveNow").onclick = save;
+$("clear").onclick = () => {
+  if (confirm("کیا موجودہ تحریر صاف کرکے نئی تحریر شروع کرنی ہے؟")) {
+    editor.value = ""; result.textContent = "AI نتیجہ یہاں ظاہر ہوگا۔"; currentResult = ""; stats(); save();
+  }
+};
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === b));
+  ["writing", "seminar", "settings"].forEach(id => $(id).classList.toggle("hidden", id !== b.dataset.tab));
+});
+function cleanText(t) {
+  return t.replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+}
+$("clean").onclick = () => { currentResult = cleanText(editor.value); result.textContent = currentResult || "کوئی متن موجود نہیں۔"; };
+$("paragraphs").onclick = () => {
+  currentResult = cleanText(editor.value).replace(/([۔!?؟])\s+(?=[^\n])/gu, "$1\n\n");
+  result.textContent = currentResult || "کوئی متن موجود نہیں۔";
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(editor.value); $("writeStatus").textContent = "متن کاپی ہوگیا۔"; }
+  catch (e) { $("writeStatus").textContent = "کاپی کی اجازت نہیں ملی؛ متن منتخب کرکے کاپی کریں۔"; }
+};
+$("apply").onclick = () => {
+  if (currentResult) { editor.value = currentResult; stats(); save(); $("writeStatus").textContent = "نتیجہ اصل تحریر میں شامل کردیا گیا۔"; }
+};
+function downloadText(name, text) {
+  const a = document.createElement("a"), blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+  a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+$("download").onclick = () => downloadText("writing-draft.txt", editor.value);
+$("openText").onclick = () => $("textFile").click();
+$("textFile").onchange = async e => {
+  const f = e.target.files[0];
+  if (f) { editor.value = await f.text(); stats(); save(); }
+  e.target.value = "";
+};
+
+function rebuildModel() {
+  try {
+    firebaseApp = firebaseApp || initializeApp(firebaseConfig);
+    const ai = getAI(firebaseApp, { backend: new GoogleAIBackend() });
+    model = getGenerativeModel(ai, { model: $("modelChoice").value });
+    aiReady = true;
+  } catch (e) { aiReady = false; throw e; }
+}
+$("modelChoice").onchange = () => {
+  try { rebuildModel(); $("aiStatus").textContent = "ماڈل منتخب ہوگیا: " + $("modelChoice").value; }
+  catch(e) { $("aiStatus").textContent = e.message; }
+};
+
+async function askAI(prompt) {
+  if (!model || !aiReady) rebuildModel();
+  if (busy) throw new Error("پچھلی درخواست ابھی جاری ہے؛ براہ کرم انتظار کریں۔");
+  busy = true;
+  try {
+    const response = await model.generateContent(prompt);
+    const text = response.response?.text?.() || response.text || "";
+    if (!text.trim()) throw new Error("AI کی طرف سے خالی جواب موصول ہوا۔");
+    return text.trim();
+  } finally { busy = false; }
+}
+function langName() { return $("lang").value; }
+function baseInstructions() {
+  return `آپ ایک ماہر کثیر لسانی اردو، عربی، گجراتی، انگریزی اور ہندی مدیر ہیں۔
+جواب کی زبان اصل متن کی زبان (${langName()}) کے مطابق رکھیں، الا یہ کہ کام کچھ اور تقاضا کرے۔
+تحریر کا انداز: ${$("style").value}۔ نوعیت: ${$("genre").value}۔
+اصل مصنف کا مفہوم، علمی دیانت، حوالہ جات اور اسلوب محفوظ رکھیں۔ غیر موجود حوالہ، صفحہ نمبر یا واقعہ ہرگز نہ گھڑیں۔
+غیر ضروری مبالغہ، مشکل الفاظ اور بے جا طوالت سے بچیں۔`;
+}
+async function runWritingTask(task, extra="") {
+  const text = editor.value.trim();
+  if (!text) { alert("پہلے ایڈیٹر میں عبارت درج کریں۔"); return; }
+  const btn = $(task);
+  if (btn) { btn.disabled = true; btn.dataset.oldText = btn.textContent; btn.textContent = "کام جاری ہے…"; }
+  result.textContent = "Gemini آپ کی عبارت پر کام کر رہا ہے…";
+  try {
+    const answer = await askAI(`${baseInstructions()}\n\nکام: ${extra}\n\nاصل عبارت:\n${text}`);
+    currentResult = answer;
+    result.textContent = answer;
+  } catch (e) {
+    result.textContent = "AI درخواست مکمل نہیں ہوئی: " + (e.message || e);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = btn.dataset.oldText; }
+  }
+}
+$("proofread").onclick = () => runWritingTask("proofread", "مکمل پروف ریڈنگ کریں۔ غلطی، درست صورت اور مختصر وجہ واضح کریں؛ آخر میں صاف شدہ مکمل متن بھی دیں۔");
+$("polish").onclick = () => runWritingTask("polish", "عبارت کو منتخب انداز میں بہتر بنائیں۔ مفہوم یا مصنف کی علمی باتیں حذف نہ کریں۔ صرف بہتر شدہ مکمل متن دیں۔");
+$("headings").onclick = () => runWritingTask("headings", "متن کے لیے 3 سے 5 موزوں ذیلی عنوانات تجویز کریں، پھر بتائیں کہ ہر عنوان کہاں لگے گا۔ اصل متن دوبارہ نہ لکھیں۔");
+$("story").onclick = () => runWritingTask("story", "اس عبارت کو بچوں کے لیے آسان اور عمر کے لحاظ سے قابل فہم بنائیں۔ آخر میں سبق اور پانچ سوالات دیں۔");
+$("arabic").onclick = () => runWritingTask("arabic", "اگر متن عربی ہے تو مناسب اعراب لگائیں اور مشتبہ قرأت کی نشاندہی کریں؛ اگر عربی نہیں تو صارف کو واضح بتائیں۔ صرف یقینی اعراب لگائیں۔");
+$("testAI").onclick = async () => {
+  $("aiStatus").textContent = "ٹیسٹ جاری ہے…";
+  try {
+    const reply = await askAI("صرف یہ لکھیں: Firebase AI Logic connection successful.");
+    $("aiStatus").textContent = "کنکشن کامیاب: " + reply;
+  } catch(e) {
+    $("aiStatus").textContent = "ٹیسٹ ناکام: " + (e.message || e);
+  }
+};
+
+let papers = [];
+$("paperFiles").onchange = e => {
+  for (const f of e.target.files) papers.push({name:f.name,size:f.size});
+  renderPapers(); e.target.value = "";
+};
+function renderPapers() {
+  $("paperList").innerHTML = "";
+  papers.forEach((f,i) => {
+    const d = document.createElement("div"); d.className = "fileitem";
+    const s = document.createElement("span"); s.textContent = f.name + " (" + Math.ceil(f.size/1024) + " KB)";
+    const b = document.createElement("button"); b.className = "ghost"; b.textContent = "ہٹائیں";
+    b.onclick = () => { papers.splice(i,1); renderPapers(); };
+    d.append(s,b); $("paperList").append(d);
+  });
+  $("fileCount").textContent = papers.length;
+}
+$("authors").oninput = () => {
+  $("authorCount").textContent = $("authors").value.split("\n").filter(x => x.trim()).length;
+};
+async function seminarAI(mode) {
+  const notes = $("researchNotes").value.trim();
+  const authors = $("authors").value.trim();
+  if (!notes) {
+    $("seminarResult").textContent = "ابھی صرف فائلوں کے نام منتخب ہوئے ہیں؛ اصل PDF/DOCX متن اس ورژن میں نہیں پڑھا جاتا۔ براہ کرم منتخب نکات/متن کو ہدایات والے خانے میں پیسٹ کریں۔";
+    return;
+  }
+  $("seminarResult").textContent = "Gemini تجزیہ کر رہا ہے…";
+  let task = mode === "summary" ? "درج شدہ متن کی جامع مگر محتاط تلخیص تیار کریں۔" :
+    mode === "coverage" ? "مقالہ نگاروں کے ناموں کی بنیاد پر نہیں بلکہ فراہم کردہ متن کی بنیاد پر نکات، مشترک باتیں اور منفرد باتیں الگ کریں؛ جہاں ثبوت نہیں وہاں واضح کہیں۔" :
+    "فراہم کردہ متن میں موجود حوالہ جاتی دعووں کی داخلی جانچ کریں؛ اصل مقالات/صفحات موجود نہ ہوں تو انہیں Verified قرار نہ دیں۔";
+  try {
+    $("seminarResult").textContent = await askAI(`${task}\nسیمینار: ${$("seminarName").value}\nذیلی عنوان: ${$("subTitle").value}\nمقالہ نگار:\n${authors}\nہدایات/منتخب متن:\n${notes}\nاہم: اصل مقالات کے صفحات آپ کو فراہم نہیں کیے گئے؛ کوئی صفحہ نمبر یا بیرونی حوالہ نہ گھڑیں۔`);
+  } catch(e) { $("seminarResult").textContent = "AI درخواست مکمل نہیں ہوئی: " + (e.message || e); }
+}
+$("summaryAI").onclick = () => seminarAI("summary");
+$("coverageAI").onclick = () => seminarAI("coverage");
+$("verifyAI").onclick = () => seminarAI("verify");
+$("seminarDownload").onclick = () => downloadText("seminar-report.txt", $("seminarResult").textContent);
+stats();
+</script>
+</body></html>
