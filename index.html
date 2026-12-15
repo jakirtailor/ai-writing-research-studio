@@ -164,7 +164,7 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
     </div>
   </section>
 </div>
-<footer><b>ورژن 10</b> • AI Writing & Research Studio • ابتدائی مفت ورژن • آپ کا کام اسی براؤزر میں محفوظ ہوتا ہے</footer>
+<footer><b>ورژن 12</b> • AI Writing & Research Studio • ابتدائی مفت ورژن • آپ کا کام اسی براؤزر میں محفوظ ہوتا ہے</footer>
 <script type="module">
 /* loaded only when a file is read, so a blocked CDN cannot stop the whole app */
 async function loadPdf(){const l=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");l.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";return l}
@@ -248,7 +248,7 @@ loadModels();
 $("saveKey").onclick=()=>{setTimeout(loadModels);store("qalam_key",$("apiKey").value.trim());store("qalam_model",$("modelChoice").value.trim());$("aiStatus").textContent="محفوظ ہوگیا۔"};
 $("delKey").onclick=()=>{store("qalam_key","");$("apiKey").value="";$("aiStatus").textContent="key ہٹا دی گئی۔"};
 /* streamed so text appears at once; a busy or missing model falls back to Flash-Lite */
-async function askAI(prompt,extraParts=[],note=()=>{},onText=()=>{}){
+async function askAI0(prompt,extraParts=[],note=()=>{},onText=()=>{}){
   const key=store("qalam_key"); if(!key) throw new Error("پہلے «AI کنکشن» میں اپنی Gemini API key محفوظ کریں۔");
   let model=store("qalam_model")||"gemini-3.8-flash"; const LITE="gemini-3.5-flash-lite";
   for(let n=0;;n++){
@@ -278,6 +278,18 @@ async function askAI(prompt,extraParts=[],note=()=>{},onText=()=>{}){
     text=text.trim(); if(!text) throw new Error("AI کی طرف سے خالی جواب موصول ہوا۔");
     return end==="STOP"?text:text+"\n\n[جواب ادھورا رہ گیا]";
   }
+}
+/* Urdu / Arabic answers must not contain Devanagari (Hindi) letters */
+const hasDev=t=>/[\u0900-\u097F]/.test(t);
+async function askAI(prompt,parts=[],note=()=>{},onText=()=>{}){
+  const guard=!hasDev(prompt), rule="\n\nاہم: اگر جواب اردو یا عربی میں ہو تو اس میں دیوناگری (ہندی) حروف یا الفاظ ہرگز نہ ملائیں؛ صرف اسی زبان کا رسم الخط استعمال کریں۔";
+  let t=await askAI0(prompt+(guard?rule:""),parts,note,onText);
+  if(guard&&hasDev(t)){
+    note("ہندی حروف آگئے تھے، دوبارہ لکھا جا رہا ہے…");
+    t=await askAI0(prompt+rule+"\nپچھلے جواب میں ہندی حروف آگئے تھے۔ پوری عبارت دوبارہ صرف اردو رسم الخط میں لکھیں۔",parts,note,onText);
+    if(hasDev(t)) t=t.replace(/[\u0900-\u097F]+/g,"[؟]");
+  }
+  return t;
 }
 function chunks(t,size=12000){const out=[];let cur="";for(let p of t.split(/\n/)){while(p.length>size){if(cur){out.push(cur);cur=""}out.push(p.slice(0,size));p=p.slice(size)}if(cur&&cur.length+p.length>size){out.push(cur);cur=""}cur+=(cur?"\n":"")+p}if(cur.trim())out.push(cur);return out}
 function langName() { return $("lang").value; }
@@ -458,8 +470,8 @@ function exportDoc(id,print){
     else if(h.org||h.logo) top=`<div style="text-align:center;border-bottom:3px double #000;margin-bottom:16px">${img(h.logo,90)}<div style="font-size:22pt;font-weight:bold">${x(h.org)}</div><div style="font-size:11pt">${x(h.addr)}</div></div>`;
     if(h.sign||h.signImg) end=`<div style="margin-top:28px;text-align:end">${img(h.signImg,70)}<div>${x(h.sign)}</div></div>`;
   }
-  const html=`<html dir="${dir}"><meta charset="utf-8"><body style="white-space:pre-wrap;font:14pt/2.2 'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif">${top}${t}${end}</body></html>`;
-  if(print){const f=document.createElement("iframe");f.style.cssText="position:fixed;width:0;height:0;border:0";f.srcdoc=html;f.onload=()=>{f.contentWindow.print();setTimeout(()=>f.remove(),60000)};document.body.append(f);return}
+  const html=`<html dir="${dir}"><meta charset="utf-8">${id==="letterResult"&&window.fontHead?window.fontHead():""}<body style="white-space:pre-wrap;font:14pt/2.2 'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif">${top}${id==="letterResult"&&window.paperHTML?window.paperHTML():t}${end}</body></html>`;
+  if(print){const f=document.createElement("iframe");f.style.cssText="position:fixed;width:0;height:0;border:0";f.srcdoc=html;f.onload=async()=>{await Promise.race([f.contentDocument.fonts.ready,wait(6000)]);f.contentWindow.print();setTimeout(()=>f.remove(),60000)};document.body.append(f);return}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+html],{type:"application/msword"}));a.download="qalam.doc";a.click();
 }
 $("letterGo").onclick=async()=>{
@@ -467,7 +479,7 @@ $("letterGo").onclick=async()=>{
   if(!want){out.textContent="پہلے اپنی بات لکھیں۔";return}
   b.disabled=true; out.textContent="لکھا جا رہا ہے…";
   try{
-    out.textContent=await askAI(`${$("letterLang").value} زبان میں «${$("letterStyle").value}» انداز کے ساتھ «${$("letterType").value}» مکمل اور رسمی آداب کے ساتھ لکھیں۔ القاب، موضوع، متن، اختتام، نام اور تاریخ مناسب ترتیب سے ہوں۔ جو معلومات نہ دی گئی ہوں ان کی جگہ [ ] چھوڑیں، کچھ نہ گھڑیں۔${$("useHead").checked&&head().banner?" لیٹر ہیڈ تصویر میں موجود ہے، اس لیے اوپر ادارے کا نام اور پتہ دوبارہ نہ لکھیں۔":""} مختصر رکھیں، مارک ڈاؤن نہ لگائیں۔\nآج کی تاریخ: ${new Date().toLocaleDateString("en-GB")}\nکس کے نام: ${$("letterTo").value}\nکس کی طرف سے: ${$("letterFrom").value}\nبات: ${want}`,[],t=>out.textContent=t,t=>out.textContent=t);
+    out.textContent=await askAI(`${$("letterLang").value} زبان میں «${$("letterStyle").value}» انداز کے ساتھ «${$("letterType").value}» مکمل اور رسمی آداب کے ساتھ لکھیں۔ القاب، موضوع، متن، اختتام، نام اور تاریخ مناسب ترتیب سے ہوں۔ «القاب:»، «متن:»، «اختتام:» جیسے لیبل نہ لکھیں۔ ہر پیراگراف ایک ہی سطر میں لکھیں۔ جو معلومات نہ دی گئی ہوں ان کی جگہ [ ] چھوڑیں، کچھ نہ گھڑیں۔${$("useHead").checked&&head().banner?" لیٹر ہیڈ تصویر میں موجود ہے، اس لیے اوپر ادارے کا نام اور پتہ دوبارہ نہ لکھیں۔":""} مختصر رکھیں، مارک ڈاؤن نہ لگائیں۔\nآج کی تاریخ: ${new Date().toLocaleDateString("en-GB")}\nکس کے نام: ${$("letterTo").value}\nکس کی طرف سے: ${$("letterFrom").value}\nبات: ${want}`,[],t=>out.textContent=t,t=>out.textContent=t);
   }catch(e){out.textContent="AI درخواست مکمل نہیں ہوئی: "+e.message}
   b.disabled=false;
 };
@@ -672,6 +684,61 @@ $("clean").addEventListener("click",()=>{currentResult=tidy(editor.value);result
   use.onchange=()=>{store("qalam_headOn",use.checked?"1":"0");sync()};
   box.before(label,rowOf(el("button","➕ لیٹر ہیڈ کی تصویر لگائیں","secondary",()=>file.click()),remove,file),preview);
   sync();
+}
+/* ---- page layout and fonts for letters ---- */
+{
+  const sel=(opts,val)=>{const s=document.createElement("select");for(const [v,t] of opts)s.append(new Option(t,v));s.value=val;return s};
+  let fontUrl="",ownName="";
+  const font=sel([["Noto Nastaliq Urdu","نوٹو نستعلیق"],["Gulzar","گلزار نستعلیق"],["Amiri","امیری (عربی)"],["own","میرا فونٹ"]],store("qalam_font")||"Noto Nastaliq Urdu");
+  const size=sel([12,13,14,15,16,18,20].map(n=>[n,`حروف ${n}`]),store("qalam_size")||"14");
+  const gap=sel([["1.7","سطری فاصلہ کم"],["2.1","سطری فاصلہ درمیانہ"],["2.5","سطری فاصلہ زیادہ"]],store("qalam_gap")||"2.1");
+  const paper=el("div");paper.id="paper";paper.style.cssText="background:#fff;color:#000;border:1px solid #bbb;padding:14px;margin:8px 0";
+  const family=()=>font.value==="own"?(fontUrl?"QalamOwn":"Noto Nastaliq Urdu"):font.value;
+  const link="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Gulzar&family=Amiri:wght@400;700&display=swap";
+  const l=document.createElement("link");l.rel="stylesheet";l.href=link;document.head.append(l);
+  const face=document.createElement("style");document.head.append(face);
+  function dress(){paper.style.fontFamily=`'${family()}',serif`;paper.style.fontSize=size.value+"pt";paper.style.lineHeight=gap.value}
+  for(const [s,k] of [[font,"qalam_font"],[size,"qalam_size"],[gap,"qalam_gap"]])s.onchange=()=>{store(k,s.value);dress()};
+  function useFont(f){if(fontUrl)URL.revokeObjectURL(fontUrl);fontUrl=URL.createObjectURL(f);ownName=f.name||"";face.textContent=`@font-face{font-family:'QalamOwn';src:url(${fontUrl})}`;font.options[3].text="میرا فونٹ: "+ownName;dress()}
+  const up=document.createElement("input");up.type="file";up.id="fontFile";up.accept=".ttf,.otf,.woff,.woff2";up.hidden=true;
+  up.onchange=async()=>{const f=up.files[0];up.value="";if(!f)return;
+    try{await new FontFace("QalamCheck",await f.arrayBuffer()).load();useFont(f);font.value="own";font.onchange();await db("cache","readwrite",s=>s.put(f,"font"))}catch{alert("یہ فونٹ فائل نہیں چلی۔ TTF یا OTF فائل چنیں۔")}};
+  db("cache","readonly",s=>s.get("font")).then(f=>{if(f)useFont(f)}).catch(()=>{});
+  /* lines */
+  const css={right:"text-align:right",center:"text-align:center",left:"text-align:left",justify:"text-align:justify",ends:"display:flex;justify-content:space-between;gap:12px"};
+  let cur=null;
+  function paint(d){d.style.cssText=css[d.dataset.a]+";min-height:1em;white-space:pre-wrap"+(d.dataset.b?";font-weight:bold":"")+(d.dataset.i?";text-indent:2.5em":"")+(d===cur?";outline:2px dashed #1a6b58":"")}
+  function line(text,a,b,i){const d=document.createElement("div");d.textContent=text;d.contentEditable="true";d.dataset.a=a;if(b)d.dataset.b="1";if(i)d.dataset.i="1";
+    d.onfocus=()=>{const old=cur;cur=d;if(old)paint(old);paint(d)};paint(d);return d}
+  function build(){
+    cur=null;const t=$("letterResult").textContent.trim();
+    paper.dir=/[\u0600-\u06FF]/.test(t)?"rtl":"ltr";const start=paper.dir==="rtl"?"right":"left";
+    paper.replaceChildren(...(t?t.split("\n"):[]).map((x,n)=>{
+      const s=x.replace(/\*\*/g,"").replace(/^(القاب|متن|اختتام)\s*:\s*/,"").trim();
+      if(s.includes("|"))return line(s,"ends");
+      if(n===0&&s.length<50)return line(s,"center",true);
+      if(/^(موضوع|عنوان|Subject)\s*[:：]/.test(s))return line(s,"center",true);
+      if(s.length>90)return line(s,"justify",false,true);
+      return line(s,start);
+    }));
+    dress();tools.style.display=paper.style.display=t?"":"none";
+  }
+  const act=fn=>()=>{if(!cur){alert("پہلے صفحے کی کسی سطر کو دبائیں۔");return}fn(cur);if(cur)paint(cur)};
+  const btn=(t,fn)=>{const b=el("button",t,"ghost",act(fn));b.onpointerdown=e=>e.preventDefault();return b};
+  const align=(t,a)=>btn(t,d=>{d.dataset.a=a;if(a==="ends"&&!d.textContent.includes("|"))alert("سطر میں دونوں حصوں کے بیچ | لکھیں، جیسے: تاریخ | حوالہ نمبر")});
+  const tools=el("div");
+  tools.append(rowOf(align("دائیں","right"),align("بیچ","center"),align("بائیں","left")),rowOf(align("برابر (Justify)","justify"),align("دونوں سرے","ends")),
+    rowOf(btn("موٹا",d=>{d.dataset.b?delete d.dataset.b:d.dataset.b="1"}),btn("انڈینٹ",d=>{d.dataset.i?delete d.dataset.i:d.dataset.i="1"}),btn("نئی سطر",d=>{const n=line("",d.dataset.a);d.after(n);n.focus()}),btn("سطر مٹائیں",d=>{d.remove();cur=null})));
+  const inline=d=>{const a=d.dataset.a,x=v=>v.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+    const st=(css[a]||css.right)+";min-height:1em"+(d.dataset.b?";font-weight:bold":"")+(d.dataset.i?";text-indent:2.5em":"");
+    return `<div style="${st}">${a==="ends"?d.textContent.split("|").map(p=>`<span>${x(p.trim())}</span>`).join(""):x(d.textContent)||"&nbsp;"}</div>`};
+  window.paperHTML=()=>`<div dir="${paper.dir}" style="white-space:pre-wrap">${[...paper.children].map(inline).join("")}</div>`;
+  window.fontHead=()=>`<link rel="stylesheet" href="${link}"><style>@page{size:A4;margin:14mm}${face.textContent}body,body *{font-family:'${family()}','Noto Nastaliq Urdu',serif!important}body{margin:0;font-size:${size.value}pt!important;line-height:${gap.value}!important}</style>`;
+  const panel=el("div");
+  panel.append(el("b","صفحے کی ترتیب (سطر دبا کر بدلیں)"),rowOf(font,size,gap),rowOf(el("button","➕ فونٹ فائل شامل کریں","secondary",()=>up.click()),up),tools,paper);
+  $("letterResult").after(panel);
+  let timer;new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(build,500)}).observe($("letterResult"),{childList:true,characterData:true,subtree:true});
+  build();
 }
 stats();
 </script>
