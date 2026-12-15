@@ -97,6 +97,7 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
       <h2>درخواست، اعلان اور سرکلر لکھوائیں</h2>
       <div class="row">
         <div class="field"><label>کیا لکھوانا ہے</label><select id="letterType"><option>چھٹی کی درخواست</option><option>درخواست</option><option>اعلان</option><option>نوٹس</option><option>سرکلر</option><option>دعوت نامہ</option><option>رسمی خط</option><option>شکریہ نامہ</option><option>تعزیتی خط</option><option>سرٹیفکیٹ / تصدیق نامہ</option></select></div>
+        <div class="field"><label>تحریر کا انداز</label><select id="letterStyle"><option>مصنفانہ / قلم نگار انداز (عالمانہ شان، غلو سے پاک)</option><option>ادبی</option><option>رسمی</option><option>آسان اور سادہ</option></select></div>
         <div class="field"><label>زبان</label><select id="letterLang"><option>اردو</option><option>عربی</option><option>گجراتی</option><option>English</option><option>हिन्दी</option></select></div>
       </div>
       <label>اپنی بات سادہ لفظوں میں لکھیں</label>
@@ -154,7 +155,8 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
       <h2>AI کنکشن</h2>
       <p>اپنی Gemini API key ڈالیں۔ یہ صرف اسی براؤزر میں محفوظ ہوتی ہے۔ ہر استعمال کرنے والا اپنی key ڈالے۔</p>
       <div class="field"><label>API key</label><input type="password" id="apiKey" dir="ltr" autocomplete="off"></div>
-      <div class="field"><label>ماڈل</label><input id="modelChoice" dir="ltr"></div>
+      <div class="field"><label>ماڈل</label><select id="modelChoice" dir="ltr"></select></div>
+      <div class="field"><label>رفتار</label><select id="speed"><option value="low">تیز</option><option value="">گہرا غور (سست)</option></select></div>
       <div class="row" style="margin-top:10px"><button id="saveKey">محفوظ کریں</button><button id="testAI" class="secondary">ٹیسٹ کریں</button><button id="delKey" class="ghost">key ہٹائیں</button></div>
       <p class="small" id="aiStatus"></p>
       <p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio سے مفت key لیں</a></p>
@@ -235,21 +237,46 @@ $("textFile").onchange = async e => {
 const API='https://generativelanguage.googleapis.com/v1beta/models/';
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch{return''}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-$("apiKey").value=store("qalam_key"); $("modelChoice").value=store("qalam_model")||"gemini-3.8-flash";
-$("saveKey").onclick=()=>{store("qalam_key",$("apiKey").value.trim());store("qalam_model",$("modelChoice").value.trim());$("aiStatus").textContent="محفوظ ہوگیا۔"};
+$("apiKey").value=store("qalam_key");
+function fillModels(names){const cur=store("qalam_model")||"gemini-3.8-flash";$("modelChoice").replaceChildren(...[...new Set([cur,...names])].map(n=>new Option(n,n)));$("modelChoice").value=cur}
+const BASE=["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.5-flash"];fillModels(BASE);
+async function loadModels(){const key=store("qalam_key");if(!key)return;try{const r=await fetch(API.slice(0,-1)+"?pageSize=200",{headers:{"x-goog-api-key":key}}),j=await r.json();
+  fillModels([...BASE,...j.models.filter(m=>m.supportedGenerationMethods?.includes("generateContent")&&/gemini/.test(m.name)&&!/tts|image|embed|live|robotics|computer/.test(m.name)).map(m=>m.name.replace("models/",""))])}catch{}}
+$("modelChoice").onchange=()=>store("qalam_model",$("modelChoice").value);
+$("speed").value=localStorage.getItem("qalam_speed")??"low";$("speed").onchange=()=>store("qalam_speed",$("speed").value);
+loadModels();
+$("saveKey").onclick=()=>{setTimeout(loadModels);store("qalam_key",$("apiKey").value.trim());store("qalam_model",$("modelChoice").value.trim());$("aiStatus").textContent="محفوظ ہوگیا۔"};
 $("delKey").onclick=()=>{store("qalam_key","");$("apiKey").value="";$("aiStatus").textContent="key ہٹا دی گئی۔"};
-/* free tier has per-minute limits, so 429/503 are retried */
-async function askAI(prompt,extraParts=[],note=()=>{}){
+/* streamed so text appears at once; a busy or missing model falls back to Flash-Lite */
+async function askAI(prompt,extraParts=[],note=()=>{},onText=()=>{}){
   const key=store("qalam_key"); if(!key) throw new Error("پہلے «AI کنکشن» میں اپنی Gemini API key محفوظ کریں۔");
-  const url=API+encodeURIComponent(store("qalam_model")||"gemini-3.8-flash")+":generateContent";
+  let model=store("qalam_model")||"gemini-3.8-flash"; const LITE="gemini-3.5-flash-lite";
   for(let n=0;;n++){
-    const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt},...extraParts]}]})});
-    const j=await r.json().catch(()=>({}));
-    if((r.status===429||r.status===503)&&n<3){note("مفت حد کی وجہ سے انتظار… دوبارہ کوشش ہوگی۔");await wait(30000*(n+1));continue}
-    if(!r.ok) throw new Error(j.error?.message||r.status);
-    const c=j.candidates?.[0], text=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("").trim();
-    if(!text) throw new Error("AI کی طرف سے خالی جواب موصول ہوا۔");
-    return c.finishReason==="MAX_TOKENS"?text+"\n\n[جواب ادھورا رہ گیا]":text;
+    const body={contents:[{role:"user",parts:[{text:prompt},...extraParts]}]};
+    if((localStorage.getItem("qalam_speed")??"low")==="low"&&/^gemini-[34]/.test(model)) body.generationConfig={thinkingConfig:{thinkingLevel:"low"}};
+    const r=await fetch(API+encodeURIComponent(model)+":streamGenerateContent?alt=sse",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
+    if(!r.ok){
+      const j=await r.json().catch(()=>({}));
+      if([404,429,503].includes(r.status)&&n<3){
+        if(n===0&&r.status!==404){note("ماڈل مصروف ہے، دوبارہ کوشش…");await wait(4000)}
+        else if(model!==LITE){model=LITE;note("دوسرا ماڈل (Flash-Lite) آزمایا جا رہا ہے…")}
+        else await wait(20000);
+        continue;
+      }
+      throw new Error(j.error?.message||r.status);
+    }
+    const reader=r.body.getReader(),dec=new TextDecoder();let buf="",text="",end="";
+    for(;;){
+      const {value,done}=await reader.read();
+      buf+=dec.decode(value||new Uint8Array(),{stream:!done});
+      const lines=buf.split("\n");buf=done?"":lines.pop();
+      for(const l of lines){if(!l.startsWith("data:"))continue;const c=JSON.parse(l.slice(5)).candidates?.[0];
+        const add=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");end=c?.finishReason||end;
+        if(add){text+=add;onText(text)}}
+      if(done)break;
+    }
+    text=text.trim(); if(!text) throw new Error("AI کی طرف سے خالی جواب موصول ہوا۔");
+    return end==="STOP"?text:text+"\n\n[جواب ادھورا رہ گیا]";
   }
 }
 function chunks(t,size=12000){const out=[];let cur="";for(let p of t.split(/\n/)){while(p.length>size){if(cur){out.push(cur);cur=""}out.push(p.slice(0,size));p=p.slice(size)}if(cur&&cur.length+p.length>size){out.push(cur);cur=""}cur+=(cur?"\n":"")+p}if(cur.trim())out.push(cur);return out}
@@ -270,7 +297,7 @@ async function runWritingTask(task, extra="") {
     for (const [i,c] of parts.entries()) {
       const note = t => result.textContent = done.join("\n\n") + `\n\nحصہ ${i+1}/${parts.length}: ${t||"کام جاری ہے…"}`;
       note();
-      done.push(await askAI(`${baseInstructions()}\n\nکام: ${extra}\n\nاصل عبارت:\n${c}`, [], note));
+      done.push(await askAI(`${baseInstructions()}\n\nکام: ${extra}\n\nاصل عبارت:\n${c}`, [], note, t => result.textContent = [...done, t].join("\n\n")));
     }
     currentResult = result.textContent = done.join("\n\n");
   } catch (e) {
@@ -406,7 +433,7 @@ async function seminarAI(mode){
       let text=parts.join("\n\n");
       if(mode!=="each"){
         say("تلخیص مرتب ہو رہی ہے…");
-        text=await askAI((mode==="points"?"تمام مقالات سے اہم نکات کی نمبر وار فہرست بنائیں تاکہ صارف انتخاب کرسکے۔":"ایک جامع مربوط تلخیص لکھیں۔ منتخب نکات دیے گئے ہوں تو صرف انہی پر۔ منفرد نکات ضائع نہ ہوں۔")+` ہر پیراگراف کے آخر میں (ماخذ: مقالہ نگار، فائل، صفحہ) لکھیں۔\n${head}\n\nمواد:\n${text||notes}`,[],say);
+        text=await askAI((mode==="points"?"تمام مقالات سے اہم نکات کی نمبر وار فہرست بنائیں تاکہ صارف انتخاب کرسکے۔":"ایک جامع مربوط تلخیص لکھیں۔ منتخب نکات دیے گئے ہوں تو صرف انہی پر۔ منفرد نکات ضائع نہ ہوں۔")+` ہر پیراگراف کے آخر میں (ماخذ: مقالہ نگار، فائل، صفحہ) لکھیں۔\n${head}\n\nمواد:\n${text||notes}`,[],say,say);
         if(mode==="summary") store("qalam_summary",text);
       }else store("qalam_summary",text);
       say(text);
@@ -424,10 +451,11 @@ function exportDoc(id,print){
   const t=$(id).textContent.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
   const dir=/[\u0600-\u06FF]/.test(t)?"rtl":"ltr";
   let top="",end="";
-  if(id==="letterResult"){
+  if(id==="letterResult" && store("qalam_headOn")!=="0"){
     let h={};try{h=JSON.parse(store("qalam_head"))||{}}catch{}
     const x=v=>String(v||"").replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`), img=(v,px)=>/^data:image\/png;base64,[\w+\/=]+$/.test(v||"")?`<img src="${v}" style="max-height:${px}px">`:"";
-    if(h.org||h.logo) top=`<div style="text-align:center;border-bottom:3px double #000;margin-bottom:16px">${img(h.logo,90)}<div style="font-size:22pt;font-weight:bold">${x(h.org)}</div><div style="font-size:11pt">${x(h.addr)}</div></div>`;
+    if(/^data:image\/jpeg;base64,[\w+\/=]+$/.test(h.banner||"")) top=`<img src="${h.banner}" style="width:100%;margin-bottom:12px">`;
+    else if(h.org||h.logo) top=`<div style="text-align:center;border-bottom:3px double #000;margin-bottom:16px">${img(h.logo,90)}<div style="font-size:22pt;font-weight:bold">${x(h.org)}</div><div style="font-size:11pt">${x(h.addr)}</div></div>`;
     if(h.sign||h.signImg) end=`<div style="margin-top:28px;text-align:end">${img(h.signImg,70)}<div>${x(h.sign)}</div></div>`;
   }
   const html=`<html dir="${dir}"><meta charset="utf-8"><body style="white-space:pre-wrap;font:14pt/2.2 'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif">${top}${t}${end}</body></html>`;
@@ -439,7 +467,7 @@ $("letterGo").onclick=async()=>{
   if(!want){out.textContent="پہلے اپنی بات لکھیں۔";return}
   b.disabled=true; out.textContent="لکھا جا رہا ہے…";
   try{
-    out.textContent=await askAI(`${$("letterLang").value} زبان میں «${$("letterType").value}» مکمل اور رسمی آداب کے ساتھ لکھیں۔ القاب، موضوع، متن، اختتام، نام اور تاریخ مناسب ترتیب سے ہوں۔ جو معلومات نہ دی گئی ہوں ان کی جگہ [ ] چھوڑیں، کچھ نہ گھڑیں۔ مختصر رکھیں، مارک ڈاؤن نہ لگائیں۔\nآج کی تاریخ: ${new Date().toLocaleDateString("en-GB")}\nکس کے نام: ${$("letterTo").value}\nکس کی طرف سے: ${$("letterFrom").value}\nبات: ${want}`);
+    out.textContent=await askAI(`${$("letterLang").value} زبان میں «${$("letterStyle").value}» انداز کے ساتھ «${$("letterType").value}» مکمل اور رسمی آداب کے ساتھ لکھیں۔ القاب، موضوع، متن، اختتام، نام اور تاریخ مناسب ترتیب سے ہوں۔ جو معلومات نہ دی گئی ہوں ان کی جگہ [ ] چھوڑیں، کچھ نہ گھڑیں۔${$("useHead").checked&&head().banner?" لیٹر ہیڈ تصویر میں موجود ہے، اس لیے اوپر ادارے کا نام اور پتہ دوبارہ نہ لکھیں۔":""} مختصر رکھیں، مارک ڈاؤن نہ لگائیں۔\nآج کی تاریخ: ${new Date().toLocaleDateString("en-GB")}\nکس کے نام: ${$("letterTo").value}\nکس کی طرف سے: ${$("letterFrom").value}\nبات: ${want}`,[],t=>out.textContent=t,t=>out.textContent=t);
   }catch(e){out.textContent="AI درخواست مکمل نہیں ہوئی: "+e.message}
   b.disabled=false;
 };
@@ -561,7 +589,90 @@ for(const [id,after] of [["editor"],["result",()=>{currentResult=""}],["letterAs
     after?.(); box.dispatchEvent(new Event("input"));
     if(id==="editor"){stats();save()}
   });
-  box.after(rowOf(b));
+  const wrap=rowOf(b);box.after(wrap);
+  const sync=()=>{wrap.style.display=(isInput?box.value:box.textContent).trim()?"":"none"};
+  sync();setInterval(sync,400);
+}
+/* ---- text from an audio file ---- */
+const au=document.createElement("input");au.type="file";au.accept="audio/*,.opus,.m4a";au.hidden=true;
+const auBtn=el("button","🎧 آڈیو فائل سے متن","secondary",()=>au.click());
+au.onchange=async()=>{
+  const f=au.files[0];au.value="";if(!f)return;
+  if(f.size>14*1024*1024){alert("آڈیو 14 MB سے چھوٹی رکھیں؛ لمبی ریکارڈنگ کے ٹکڑے کرلیں۔");return}
+  const ext=f.name.split(".").pop().toLowerCase();
+  const mime={mp3:"audio/mp3",wav:"audio/wav",m4a:"audio/mp4",mp4:"audio/mp4",opus:"audio/ogg",ogg:"audio/ogg",aac:"audio/aac",flac:"audio/flac"}[ext]||f.type;
+  auBtn.disabled=true;auBtn.textContent="سن کر لکھا جا رہا ہے…";
+  try{
+    const u=new Uint8Array(await f.arrayBuffer());let bin="";for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode(...u.subarray(i,i+32768));
+    const t=await askAI("اس آڈیو کی بات ہو بہو لکھیں۔ ہر زبان کو اسی کے رسم الخط میں لکھیں (اردو، عربی، گجراتی وغیرہ)، ترجمہ یا خلاصہ نہ کریں۔ جو سمجھ نہ آئے وہاں [غیر واضح] لکھیں۔ صرف متن دیں۔",[{inlineData:{mimeType:mime,data:btoa(bin)}}]);
+    keep();editor.value+=(editor.value?"\n\n":"")+t;stats();save();
+  }catch(e){alert("آڈیو سے متن نہیں نکلا: "+e.message)}
+  auBtn.disabled=false;auBtn.textContent="🎧 آڈیو فائل سے متن";
+};
+editor.before(rowOf(auBtn,au));
+/* ---- proofreading: mistakes in red, only the corrected text reaches the editor ---- */
+const tidy=t=>t.replace(/\r/g,"").replace(/[^\S\n]+/g," ").replace(/ ?\n ?/g,"\n").replace(/\n{3,}/g,"\n\n")
+  .replace(/ +([،۔؟؛!,:])/g,"$1").replace(/([،۔؟؛!])(?=[\p{L}])/gu,"$1 ").replace(/([(“]) +/g,"$1").replace(/ +([)”])/g,"$1").trim();
+const words=t=>t.match(/[،۔؟؛!.,:"“”()]|[^\s،۔؟؛!.,:"“”()]+/g)||[];
+function marked(orig,fixed){
+  const re=/[،۔؟؛!.,:"“”()]|[^\s،۔؟؛!.,:"“”()]+|\s+/g, parts=orig.match(re)||[], a=words(orig), b=words(fixed), m=b.length+1;
+  const L=new Uint16Array((a.length+1)*m);
+  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)L[i*m+j]=a[i]===b[j]?L[(i+1)*m+j+1]+1:Math.max(L[(i+1)*m+j],L[i*m+j+1]);
+  const same=new Set();for(let i=0,j=0;i<a.length&&j<b.length;){if(a[i]===b[j]){same.add(i);i++;j++}else if(L[(i+1)*m+j]>=L[i*m+j+1])i++;else j++}
+  const frag=document.createDocumentFragment();let n=0;
+  for(const p of parts){
+    if(/^\s+$/.test(p)){const x=el("span",p);if(/[^\S\n]{2,}/.test(p))x.style.background="#f6b5b5";frag.append(x);continue}
+    const x=el("span",p);if(!same.has(n++))x.style.cssText="color:#c62828;background:#fde3e3;font-weight:bold";frag.append(x)}
+  return frag;
+}
+const proofBox=el("div");$("result").before(proofBox);
+async function proofreadNow(){
+  const original=editor.value;
+  if(!original.trim()){alert("پہلے ایڈیٹر میں عبارت درج کریں۔");return}
+  if(busy)return;busy=true;currentResult="";proofBox.replaceChildren();result.textContent="پروف ریڈنگ جاری ہے…";
+  try{
+    const fixed=[],why=[],view=el("div","","notice");view.style.cssText="white-space:pre-wrap;line-height:2.4";view.dir="auto";
+    const list=chunks(original,6000);
+    for(const [i,c] of list.entries()){
+      const note=t=>result.textContent=`حصہ ${i+1}/${list.length}: ${t}`;
+      const r=await askAI(`اس عبارت کی پروف ریڈنگ کریں: املا، قواعد، رموزِ اوقاف اور غلط یا زائد فاصلے (الفاظ کے اندر کے بھی) درست کریں۔ اسلوب، ترتیب اور مفہوم نہ بدلیں۔\nپہلے صرف مکمل درست عبارت لکھیں، پھر الگ سطر میں ###وجوہات اور اس کے بعد ہر غلطی: غلط ← صحیح (مختصر وجہ)۔ مارک ڈاؤن نہ لگائیں۔\n\n${c}`,[],note,t=>result.textContent=t.split("###")[0]);
+      if(r.includes("[جواب ادھورا"))throw new Error("جواب ادھورا رہا؛ کم عبارت کے ساتھ دوبارہ کوشش کریں۔");
+      const [text,reason=""]=r.split(/###\s*وجوہات:?/);
+      const good=tidy(text);fixed.push(good);why.push(reason.trim());view.append(marked(c,good),"\n");
+    }
+    currentResult=fixed.join("\n");result.textContent=currentResult;
+    const reasons=el("div",why.filter(Boolean).join("\n"),"notice");reasons.style.whiteSpace="pre-wrap";reasons.dir="auto";
+    proofBox.replaceChildren(el("b","آپ کی عبارت (غلطیاں سرخ):"),view,el("b","وجوہات:"),reasons,
+      rowOf(el("button","✓ صرف صحیح عبارت اصل متن میں رکھیں","",()=>{
+        if(editor.value!==original&&!confirm("اس دوران متن بدلا گیا ہے۔ پھر بھی بدل دیں؟"))return;
+        keep();editor.value=fixed.join("\n");stats();save();proofBox.replaceChildren(el("p","صحیح عبارت اصل متن میں رکھ دی گئی۔ پچھلا متن «پرانے نسخے» میں ہے۔"))}),
+      el("button","✖ رہنے دیں","ghost",()=>proofBox.replaceChildren())),el("b","صحیح عبارت:"));
+  }catch(e){result.textContent="AI درخواست مکمل نہیں ہوئی: "+(e.message||e)}
+  finally{busy=false}
+}
+$("proofread").onclick=proofreadNow;
+/* any other tool or a clear removes the old comparison */
+for(const b of document.querySelectorAll("#writing button"))if(b.id!=="proofread"&&!proofBox.contains(b)&&b.id!=="apply")b.addEventListener("click",()=>{if(!busy)proofBox.replaceChildren()});
+$("apply").onclick=()=>{
+  if(!currentResult||!confirm("اصل متن کی جگہ صرف نتیجہ رکھ دیں؟"))return;
+  editor.value=currentResult;stats();save();$("writeStatus").textContent="نتیجہ اصل تحریر میں شامل کردیا گیا۔";
+};
+$("clean").addEventListener("click",()=>{currentResult=tidy(editor.value);result.textContent=currentResult});
+/* ---- own letterhead picture (PNG / JPG) with add, remove and on/off ---- */
+{
+  const use=document.createElement("input");use.type="checkbox";use.id="useHead";use.style.width="auto";use.checked=store("qalam_headOn")!=="0";
+  const label=el("label");label.append(use," پرنٹ میں لیٹر ہیڈ لگائیں");
+  const file=document.createElement("input");file.type="file";file.id="bannerFile";file.accept="image/png,image/jpeg";file.hidden=true;
+  const preview=document.createElement("img");preview.id="bannerView";preview.style.cssText="width:100%;margin-top:8px";
+  const remove=el("button","ہٹائیں","ghost",()=>{if(confirm("لیٹر ہیڈ کی تصویر ہٹا دیں؟")){set("banner","");sync()}});
+  function sync(){const b=head().banner;remove.style.display=b?"":"none";preview.style.display=b&&use.checked?"":"none";if(b)preview.src=b;else preview.removeAttribute("src")}
+  file.onchange=async()=>{const f=file.files[0];file.value="";if(!f)return;
+    try{const im=await createImageBitmap(f),s=Math.min(1,1600/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+      const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+      set("banner",c.toDataURL("image/jpeg",.92));if(!head().banner)throw 0;sync()}catch{alert("تصویر محفوظ نہیں ہوئی۔ چھوٹی تصویر آزمائیں۔")}};
+  use.onchange=()=>{store("qalam_headOn",use.checked?"1":"0");sync()};
+  box.before(label,rowOf(el("button","➕ لیٹر ہیڈ کی تصویر لگائیں","secondary",()=>file.click()),remove,file),preview);
+  sync();
 }
 stats();
 </script>
