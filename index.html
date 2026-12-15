@@ -164,7 +164,7 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
     </div>
   </section>
 </div>
-<footer>AI Writing & Research Studio • ابتدائی مفت ورژن • آپ کا کام اسی براؤزر میں محفوظ ہوتا ہے</footer>
+<footer><b>ورژن 10</b> • AI Writing & Research Studio • ابتدائی مفت ورژن • آپ کا کام اسی براؤزر میں محفوظ ہوتا ہے</footer>
 <script type="module">
 /* loaded only when a file is read, so a blocked CDN cannot stop the whole app */
 async function loadPdf(){const l=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");l.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";return l}
@@ -451,10 +451,11 @@ function exportDoc(id,print){
   const t=$(id).textContent.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
   const dir=/[\u0600-\u06FF]/.test(t)?"rtl":"ltr";
   let top="",end="";
-  if(id==="letterResult"){
+  if(id==="letterResult" && store("qalam_headOn")!=="0"){
     let h={};try{h=JSON.parse(store("qalam_head"))||{}}catch{}
     const x=v=>String(v||"").replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`), img=(v,px)=>/^data:image\/png;base64,[\w+\/=]+$/.test(v||"")?`<img src="${v}" style="max-height:${px}px">`:"";
-    if(h.org||h.logo) top=`<div style="text-align:center;border-bottom:3px double #000;margin-bottom:16px">${img(h.logo,90)}<div style="font-size:22pt;font-weight:bold">${x(h.org)}</div><div style="font-size:11pt">${x(h.addr)}</div></div>`;
+    if(/^data:image\/jpeg;base64,[\w+\/=]+$/.test(h.banner||"")) top=`<img src="${h.banner}" style="width:100%;margin-bottom:12px">`;
+    else if(h.org||h.logo) top=`<div style="text-align:center;border-bottom:3px double #000;margin-bottom:16px">${img(h.logo,90)}<div style="font-size:22pt;font-weight:bold">${x(h.org)}</div><div style="font-size:11pt">${x(h.addr)}</div></div>`;
     if(h.sign||h.signImg) end=`<div style="margin-top:28px;text-align:end">${img(h.signImg,70)}<div>${x(h.sign)}</div></div>`;
   }
   const html=`<html dir="${dir}"><meta charset="utf-8"><body style="white-space:pre-wrap;font:14pt/2.2 'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif">${top}${t}${end}</body></html>`;
@@ -466,7 +467,7 @@ $("letterGo").onclick=async()=>{
   if(!want){out.textContent="پہلے اپنی بات لکھیں۔";return}
   b.disabled=true; out.textContent="لکھا جا رہا ہے…";
   try{
-    out.textContent=await askAI(`${$("letterLang").value} زبان میں «${$("letterStyle").value}» انداز کے ساتھ «${$("letterType").value}» مکمل اور رسمی آداب کے ساتھ لکھیں۔ القاب، موضوع، متن، اختتام، نام اور تاریخ مناسب ترتیب سے ہوں۔ جو معلومات نہ دی گئی ہوں ان کی جگہ [ ] چھوڑیں، کچھ نہ گھڑیں۔ مختصر رکھیں، مارک ڈاؤن نہ لگائیں۔\nآج کی تاریخ: ${new Date().toLocaleDateString("en-GB")}\nکس کے نام: ${$("letterTo").value}\nکس کی طرف سے: ${$("letterFrom").value}\nبات: ${want}`,[],t=>out.textContent=t,t=>out.textContent=t);
+    out.textContent=await askAI(`${$("letterLang").value} زبان میں «${$("letterStyle").value}» انداز کے ساتھ «${$("letterType").value}» مکمل اور رسمی آداب کے ساتھ لکھیں۔ القاب، موضوع، متن، اختتام، نام اور تاریخ مناسب ترتیب سے ہوں۔ جو معلومات نہ دی گئی ہوں ان کی جگہ [ ] چھوڑیں، کچھ نہ گھڑیں۔${$("useHead").checked&&head().banner?" لیٹر ہیڈ تصویر میں موجود ہے، اس لیے اوپر ادارے کا نام اور پتہ دوبارہ نہ لکھیں۔":""} مختصر رکھیں، مارک ڈاؤن نہ لگائیں۔\nآج کی تاریخ: ${new Date().toLocaleDateString("en-GB")}\nکس کے نام: ${$("letterTo").value}\nکس کی طرف سے: ${$("letterFrom").value}\nبات: ${want}`,[],t=>out.textContent=t,t=>out.textContent=t);
   }catch(e){out.textContent="AI درخواست مکمل نہیں ہوئی: "+e.message}
   b.disabled=false;
 };
@@ -574,7 +575,6 @@ function set(k,v){store("qalam_head",JSON.stringify({...head(),[k]:v}))}
 field("org","ادارے کا نام");field("addr","پتہ / فون");field("sign","دستخط کنندہ کا نام و عہدہ");field("logo","لوگو",true);field("signImg","دستخط کی تصویر",true);
 box.append(rowOf(el("button","لیٹر ہیڈ مٹائیں","ghost",()=>{store("qalam_head","");box.querySelectorAll("input").forEach(i=>i.value="")})));
 $("letterResult").before(box);
-$("letterResult").after(rowOf(el("label","Print / PDF میں لیٹر ہیڈ شامل ہوگا","small")));
 /* ---- install as app ---- */
 let ip;const inst=el("button","📲 ایپ انسٹال کریں","secondary",()=>{ip.prompt();inst.hidden=true});inst.hidden=true;document.querySelector("header").append(inst);
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();ip=e;inst.hidden=false});
@@ -609,6 +609,70 @@ au.onchange=async()=>{
   auBtn.disabled=false;auBtn.textContent="🎧 آڈیو فائل سے متن";
 };
 editor.before(rowOf(auBtn,au));
+/* ---- proofreading: mistakes in red, only the corrected text reaches the editor ---- */
+const tidy=t=>t.replace(/\r/g,"").replace(/[^\S\n]+/g," ").replace(/ ?\n ?/g,"\n").replace(/\n{3,}/g,"\n\n")
+  .replace(/ +([،۔؟؛!,:])/g,"$1").replace(/([،۔؟؛!])(?=[\p{L}])/gu,"$1 ").replace(/([(“]) +/g,"$1").replace(/ +([)”])/g,"$1").trim();
+const words=t=>t.match(/[،۔؟؛!.,:"“”()]|[^\s،۔؟؛!.,:"“”()]+/g)||[];
+function marked(orig,fixed){
+  const re=/[،۔؟؛!.,:"“”()]|[^\s،۔؟؛!.,:"“”()]+|\s+/g, parts=orig.match(re)||[], a=words(orig), b=words(fixed), m=b.length+1;
+  const L=new Uint16Array((a.length+1)*m);
+  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)L[i*m+j]=a[i]===b[j]?L[(i+1)*m+j+1]+1:Math.max(L[(i+1)*m+j],L[i*m+j+1]);
+  const same=new Set();for(let i=0,j=0;i<a.length&&j<b.length;){if(a[i]===b[j]){same.add(i);i++;j++}else if(L[(i+1)*m+j]>=L[i*m+j+1])i++;else j++}
+  const frag=document.createDocumentFragment();let n=0;
+  for(const p of parts){
+    if(/^\s+$/.test(p)){const x=el("span",p);if(/[^\S\n]{2,}/.test(p))x.style.background="#f6b5b5";frag.append(x);continue}
+    const x=el("span",p);if(!same.has(n++))x.style.cssText="color:#c62828;background:#fde3e3;font-weight:bold";frag.append(x)}
+  return frag;
+}
+const proofBox=el("div");$("result").before(proofBox);
+async function proofreadNow(){
+  const original=editor.value;
+  if(!original.trim()){alert("پہلے ایڈیٹر میں عبارت درج کریں۔");return}
+  if(busy)return;busy=true;currentResult="";proofBox.replaceChildren();result.textContent="پروف ریڈنگ جاری ہے…";
+  try{
+    const fixed=[],why=[],view=el("div","","notice");view.style.cssText="white-space:pre-wrap;line-height:2.4";view.dir="auto";
+    const list=chunks(original,6000);
+    for(const [i,c] of list.entries()){
+      const note=t=>result.textContent=`حصہ ${i+1}/${list.length}: ${t}`;
+      const r=await askAI(`اس عبارت کی پروف ریڈنگ کریں: املا، قواعد، رموزِ اوقاف اور غلط یا زائد فاصلے (الفاظ کے اندر کے بھی) درست کریں۔ اسلوب، ترتیب اور مفہوم نہ بدلیں۔\nپہلے صرف مکمل درست عبارت لکھیں، پھر الگ سطر میں ###وجوہات اور اس کے بعد ہر غلطی: غلط ← صحیح (مختصر وجہ)۔ مارک ڈاؤن نہ لگائیں۔\n\n${c}`,[],note,t=>result.textContent=t.split("###")[0]);
+      if(r.includes("[جواب ادھورا"))throw new Error("جواب ادھورا رہا؛ کم عبارت کے ساتھ دوبارہ کوشش کریں۔");
+      const [text,reason=""]=r.split(/###\s*وجوہات:?/);
+      const good=tidy(text);fixed.push(good);why.push(reason.trim());view.append(marked(c,good),"\n");
+    }
+    currentResult=fixed.join("\n");result.textContent=currentResult;
+    const reasons=el("div",why.filter(Boolean).join("\n"),"notice");reasons.style.whiteSpace="pre-wrap";reasons.dir="auto";
+    proofBox.replaceChildren(el("b","آپ کی عبارت (غلطیاں سرخ):"),view,el("b","وجوہات:"),reasons,
+      rowOf(el("button","✓ صرف صحیح عبارت اصل متن میں رکھیں","",()=>{
+        if(editor.value!==original&&!confirm("اس دوران متن بدلا گیا ہے۔ پھر بھی بدل دیں؟"))return;
+        keep();editor.value=fixed.join("\n");stats();save();proofBox.replaceChildren(el("p","صحیح عبارت اصل متن میں رکھ دی گئی۔ پچھلا متن «پرانے نسخے» میں ہے۔"))}),
+      el("button","✖ رہنے دیں","ghost",()=>proofBox.replaceChildren())),el("b","صحیح عبارت:"));
+  }catch(e){result.textContent="AI درخواست مکمل نہیں ہوئی: "+(e.message||e)}
+  finally{busy=false}
+}
+$("proofread").onclick=proofreadNow;
+/* any other tool or a clear removes the old comparison */
+for(const b of document.querySelectorAll("#writing button"))if(b.id!=="proofread"&&!proofBox.contains(b)&&b.id!=="apply")b.addEventListener("click",()=>{if(!busy)proofBox.replaceChildren()});
+$("apply").onclick=()=>{
+  if(!currentResult||!confirm("اصل متن کی جگہ صرف نتیجہ رکھ دیں؟"))return;
+  editor.value=currentResult;stats();save();$("writeStatus").textContent="نتیجہ اصل تحریر میں شامل کردیا گیا۔";
+};
+$("clean").addEventListener("click",()=>{currentResult=tidy(editor.value);result.textContent=currentResult});
+/* ---- own letterhead picture (PNG / JPG) with add, remove and on/off ---- */
+{
+  const use=document.createElement("input");use.type="checkbox";use.id="useHead";use.style.width="auto";use.checked=store("qalam_headOn")!=="0";
+  const label=el("label");label.append(use," پرنٹ میں لیٹر ہیڈ لگائیں");
+  const file=document.createElement("input");file.type="file";file.id="bannerFile";file.accept="image/png,image/jpeg";file.hidden=true;
+  const preview=document.createElement("img");preview.id="bannerView";preview.style.cssText="width:100%;margin-top:8px";
+  const remove=el("button","ہٹائیں","ghost",()=>{if(confirm("لیٹر ہیڈ کی تصویر ہٹا دیں؟")){set("banner","");sync()}});
+  function sync(){const b=head().banner;remove.style.display=b?"":"none";preview.style.display=b&&use.checked?"":"none";if(b)preview.src=b;else preview.removeAttribute("src")}
+  file.onchange=async()=>{const f=file.files[0];file.value="";if(!f)return;
+    try{const im=await createImageBitmap(f),s=Math.min(1,1600/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+      const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+      set("banner",c.toDataURL("image/jpeg",.92));if(!head().banner)throw 0;sync()}catch{alert("تصویر محفوظ نہیں ہوئی۔ چھوٹی تصویر آزمائیں۔")}};
+  use.onchange=()=>{store("qalam_headOn",use.checked?"1":"0");sync()};
+  box.before(label,rowOf(el("button","➕ لیٹر ہیڈ کی تصویر لگائیں","secondary",()=>file.click()),remove,file),preview);
+  sync();
+}
 stats();
 </script>
 </body></html>
