@@ -1,6 +1,6 @@
-const CACHE_VERSION = 'alqalam-v26';
+const CACHE_VERSION = 'alqalam-v30';
 const FONT_CACHE = 'alqalam-fonts-v1';
-const PRECACHE = ['./', './index.html', './manifest.json', './icon.svg'];
+const PRECACHE = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -24,8 +24,9 @@ self.addEventListener('fetch', (event) => {
   // Gemini API: never cache
   if (url.hostname.includes('generativelanguage.googleapis.com')) return;
 
-  // Google Fonts: cache so Nastaliq/Amiri work offline
-  if (url.hostname.includes('fonts.googleapis.com') || url.hostname.includes('fonts.gstatic.com')) {
+  // Google Fonts + CDN libraries (pdf.js, mammoth, jszip): cache after first use so they work offline
+  if (url.hostname.includes('fonts.googleapis.com') || url.hostname.includes('fonts.gstatic.com') ||
+      url.hostname.includes('cdnjs.cloudflare.com') || url.hostname.includes('cdn.jsdelivr.net')) {
     event.respondWith(
       caches.open(FONT_CACHE).then((cache) =>
         cache.match(req).then((cached) => {
@@ -39,8 +40,6 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-
-  if (url.hostname.includes('cdnjs.cloudflare.com')) return;
 
   event.respondWith(
     caches.match(req).then((cached) => {

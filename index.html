@@ -836,6 +836,12 @@ body.focus-mode .content{padding-top:1rem;}
   .opt-pill{flex-direction:column;align-items:stretch;gap:.24rem;}
   .opt-pill select{max-width:100%;width:100%;}
 }
+/* ===== Urdu A'rab word chips ===== */
+.wchip-wrap{display:flex;flex-wrap:wrap;gap:.3rem;direction:rtl;max-height:230px;overflow-y:auto;padding:.55rem;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);margin-bottom:.5rem;}
+.wchip{padding:.05rem .55rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-family:'Noto Nastaliq Urdu','Amiri',serif;font-size:1.02rem;line-height:2.2;}
+.wchip.on{background:var(--primary);color:#fff;border-color:var(--primary-2);}
+.wchip.dim{opacity:.4;cursor:default;}
+.warn-box{background:var(--warning-soft);color:var(--warning);border:1px solid var(--warning);border-radius:10px;padding:.55rem .75rem;font-size:.78rem;font-weight:700;line-height:1.6;margin-bottom:.6rem;}
 </style>
 </head>
 <body>
@@ -1057,6 +1063,8 @@ body.focus-mode .content{padding-top:1rem;}
 
     <div class="content">
 
+      <div id="offlineBar" class="warn-box" style="display:none;">📴 Internet band hai — AI buttons (proofreading, quiz, tarjuma, SEO wagairah) nahi chalenge. <strong>Tools</strong> tab ke offline tools phir bhi chalte hain.</div>
+
       <!-- ============ STUDIO VIEW ============ -->
       <section id="view-studio" class="view active">
         <div class="view-header">
@@ -1066,7 +1074,7 @@ body.focus-mode .content{padding-top:1rem;}
               Studio
               <span style="font-size:.68rem;font-weight:800;color:var(--primary-2);background:var(--primary-soft);padding:.18rem .55rem;border-radius:6px;border:1px solid var(--primary-ring);">Proofreading Suite</span>
             </h2>
-            <p>Complete proofreading • Social formats • Translation • Diff • Quran/Hadith verify • Urdu/Arabi A'rab • Focus mode</p>
+            <p>Complete proofreading • Social formats • Translation • Diff • Quran/Hadith verify • Arabi & Urdu A'rab • Focus mode</p>
           </div>
           <div class="view-header-actions">
             <button class="btn btn-outline btn-sm" onclick="toggleFocusMode()" title="Focus Mode (Ctrl+F)">
@@ -1159,11 +1167,20 @@ body.focus-mode .content{padding-top:1rem;}
               <button class="btn btn-outline btn-sm" onclick="runAction('translate')">
                 <svg class="ic"><use href="#i-globe"/></svg> Tarjuma Karein
               </button>
-              <button class="btn btn-outline btn-sm" onclick="runAction('summary_title')">
-                <svg class="ic"><use href="#i-summary"/></svg> Khulasa & Unwan
+              <button class="btn btn-outline btn-sm" onclick="runAction('summary')">
+                <svg class="ic"><use href="#i-summary"/></svg> Khulasa
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="openHeadingsModal()" title="Unwan aur sub-unwan ke options mein se chunein">
+                <svg class="ic"><use href="#i-bayan"/></svg> Unwan / Sub-unwan
               </button>
               <button class="btn btn-outline btn-sm" onclick="runAction('quran_hadith')">
                 <svg class="ic"><use href="#i-verify"/></svg> Quran/Hadith Verify
+              </button>
+              <button class="btn btn-accent btn-sm" onclick="runAction('takrar_rabt')" title="Takrar hata kar jumlon ko munasib jor-alfaz se milaye">
+                <svg class="ic"><use href="#i-para"/></svg> Takrar Khatam + Rabt
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="runAction('roman_urdu')" title="Roman Urdu ko Urdu script mein badlein">
+                <svg class="ic"><use href="#i-globe"/></svg> Roman → Urdu
               </button>
             </div>
           </div>
@@ -1171,8 +1188,11 @@ body.focus-mode .content{padding-top:1rem;}
           <div class="console-section">
             <div class="util-strip">
               <span class="sec-tag">Tools</span>
-              <button class="util-btn aerab-btn" onclick="openAerabModal()">
-                <svg class="ic"><use href="#i-tashkeel"/></svg> Urdu/Arabi A'rab
+              <button class="util-btn aerab-btn" onclick="openAerabModal()" title="Arabi (Quran/Hadees/Dua) par har harf par mukammal A'rab">
+                <svg class="ic"><use href="#i-tashkeel"/></svg> Arabi A'rab
+              </button>
+              <button class="util-btn aerab-btn" onclick="openUrduAerabModal()" title="Urdu ke chune hue alfaz par aam tarz ka A'rab">
+                <svg class="ic"><use href="#i-tashkeel"/></svg> Urdu A'rab
               </button>
               <button class="util-btn" onclick="toggleHarakaPalette()">
                 <svg class="ic"><use href="#i-spell"/></svg> Harakat Palette
@@ -1185,6 +1205,9 @@ body.focus-mode .content{padding-top:1rem;}
               </button>
               <button class="util-btn" onclick="redoEdit()">
                 <svg class="ic"><use href="#i-redo"/></svg> Redo
+              </button>
+              <button class="util-btn" onclick="cleanSpacesEditor()" title="Ghair-zaroori spaces hatayein">
+                <svg class="ic"><use href="#i-clean"/></svg> Spaces Durust
               </button>
               <button class="util-btn" onclick="restoreDraft()">
                 <svg class="ic"><use href="#i-draft"/></svg> Draft
@@ -1249,6 +1272,12 @@ body.focus-mode .content{padding-top:1rem;}
                 </button>
                 <button class="btn btn-outline btn-sm" onclick="downloadDoc('proofread.doc', document.getElementById('mainTextarea').value)">
                   <svg class="ic"><use href="#i-download"/></svg> .doc
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="exportDocx('proofread.docx', document.getElementById('mainTextarea').value, 'editorLang')">
+                  <svg class="ic"><use href="#i-download"/></svg> .docx
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="exportPdf(document.getElementById('mainTextarea').value, 'editorLang')">
+                  <svg class="ic"><use href="#i-print"/></svg> PDF
                 </button>
               </div>
             </div>
@@ -1354,6 +1383,7 @@ body.focus-mode .content{padding-top:1rem;}
             </div>
 
             <div id="panel-sources" class="results-body" style="display:none;">
+              <div class="warn-box">⚠️ <strong>Manual verification zaroori hai.</strong> Yeh natija AI ne nikala hai, is mein ayat ka matn, surah/ayat number ya hadees ka hawala ghalat ho sakta hai. Shaya karne se pehle Quran aur mustanad kitaboon (Sihah Sitta, Maktaba Shamila, Quran Complex) se khud mila lein.</div>
               <div id="sourcesList">
                 <div class="empty-state"><strong>Quran/Hadith Verify</strong> dabayein.</div>
               </div>
@@ -1429,6 +1459,14 @@ body.focus-mode .content{padding-top:1rem;}
               <input type="checkbox" id="bayanAyat" checked>
               Arabic/Ayat Check
             </label>
+            <label class="checkbox-pill">
+              <input type="checkbox" id="bayanRabt" checked>
+              Takrar Khatam + Rabt (Jor)
+            </label>
+            <label class="checkbox-pill">
+              <input type="checkbox" id="bayanSpaces" checked>
+              Spaces Durust
+            </label>
           </div>
 
           <div class="form-group">
@@ -1443,6 +1481,9 @@ body.focus-mode .content{padding-top:1rem;}
             </button>
             <button class="btn btn-outline btn-sm" onclick="importFromStudio('bayanInput')">
               <svg class="ic"><use href="#i-sample"/></svg> Studio se laayein
+            </button>
+            <button class="btn btn-outline btn-sm" onclick="cleanSpacesField('bayanInput')">
+              <svg class="ic"><use href="#i-clean"/></svg> Spaces Durust
             </button>
             <button class="btn btn-outline btn-sm" onclick="pasteBayanSample()">
               <svg class="ic"><use href="#i-draft"/></svg> Bayan Sample
@@ -1466,6 +1507,12 @@ body.focus-mode .content{padding-top:1rem;}
               <button class="btn btn-outline btn-sm" onclick="downloadDoc('bayan-refined.doc', document.getElementById('bayanFinal').value)">
                 <svg class="ic"><use href="#i-download"/></svg> .doc
               </button>
+                <button class="btn btn-outline btn-sm" onclick="exportDocx('bayan-refined.docx', document.getElementById('bayanFinal').value, 'bayanLang')">
+                  <svg class="ic"><use href="#i-download"/></svg> .docx
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="exportPdf(document.getElementById('bayanFinal').value, 'bayanLang')">
+                  <svg class="ic"><use href="#i-print"/></svg> PDF
+                </button>
               <button class="btn btn-success btn-sm" onclick="sendBayanToStudio()">
                 <svg class="ic"><use href="#i-sample"/></svg> Studio
               </button>
@@ -1626,6 +1673,12 @@ body.focus-mode .content{padding-top:1rem;}
             <div style="display:flex;gap:.34rem;flex-wrap:wrap;">
               <button class="btn btn-outline btn-sm" onclick="copyQuizPlain()">
                 <svg class="ic"><use href="#i-copy"/></svg> Copy
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="exportQuizDocx()">
+                <svg class="ic"><use href="#i-download"/></svg> .docx
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="exportQuizPdf()">
+                <svg class="ic"><use href="#i-print"/></svg> PDF
               </button>
               <button class="btn btn-outline btn-sm" onclick="downloadQuizDoc()">
                 <svg class="ic"><use href="#i-download"/></svg> .doc
@@ -2087,7 +2140,7 @@ body.focus-mode .content{padding-top:1rem;}
 
         <div class="writer-grid">
           <div class="panel pad-card">
-            <p class="help-note">PDF / TXT — max 25 MB per file. PDF se text nikalne ke liye OCR (API required).</p>
+            <p class="help-note">PDF / Word (.docx) / TXT — max 25 MB per file. PDF se text nikalne ke liye OCR (API required).</p>
 
             <div class="form-group" style="margin-top:.8rem;">
               <label>Sub-Unwan:</label>
@@ -2117,7 +2170,7 @@ body.focus-mode .content{padding-top:1rem;}
                     <input type="text" class="paper-title" placeholder="Maqala Nigar 1" style="flex:1;" />
                     <button class="btn btn-outline btn-sm" onclick="removePaperSlot(this)">✖</button>
                   </div>
-                  <input type="file" class="slot-file-input" accept=".pdf,.txt" onchange="handleSingleSlotFile(event, this)" style="width:100%;font-size:.77rem;margin-bottom:.32rem;" />
+                  <input type="file" class="slot-file-input" accept=".pdf,.txt,.docx" onchange="handleSingleSlotFile(event, this)" style="width:100%;font-size:.77rem;margin-bottom:.32rem;" />
                   <div class="slot-file-info" style="font-size:.73rem;color:var(--primary-2);"></div>
                   <textarea class="paper-text lang-ur" dir="rtl" style="width:100%;min-height:92px;padding:.58rem;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);" placeholder="Text paste karein..."></textarea>
                 </div>
@@ -2134,6 +2187,8 @@ body.focus-mode .content{padding-top:1rem;}
                 <button class="btn btn-outline btn-sm" onclick="sendSeminarToEditor()">Studio</button>
                 <button class="btn btn-outline btn-sm" onclick="copyText(document.getElementById('seminarOutput').value)">Copy</button>
                 <button class="btn btn-outline btn-sm" onclick="downloadDoc('seminar-talkhees.doc', document.getElementById('seminarOutput').value)">.doc</button>
+                <button class="btn btn-outline btn-sm" onclick="exportDocx('seminar-talkhees.docx', document.getElementById('seminarOutput').value, 'seminarLang')">.docx</button>
+                <button class="btn btn-outline btn-sm" onclick="exportPdf(document.getElementById('seminarOutput').value, 'seminarLang')">PDF</button>
               </div>
             </div>
             <textarea id="seminarOutput" class="editor-area lang-ur" dir="auto"></textarea>
@@ -2187,6 +2242,8 @@ body.focus-mode .content{padding-top:1rem;}
               <div style="display:flex;gap:.34rem;flex-wrap:wrap;">
                 <button class="btn btn-outline btn-sm" onclick="copyText(document.getElementById('writerOutput').value)">Copy</button>
                 <button class="btn btn-outline btn-sm" onclick="downloadDoc('tehreer.doc', document.getElementById('writerOutput').value)">.doc</button>
+                <button class="btn btn-outline btn-sm" onclick="exportDocx('tehreer.docx', document.getElementById('writerOutput').value, 'writerLang')">.docx</button>
+                <button class="btn btn-outline btn-sm" onclick="exportPdf(document.getElementById('writerOutput').value, 'writerLang')">PDF</button>
               </div>
             </div>
             <textarea id="writerOutput" class="editor-area lang-ur" dir="auto"></textarea>
@@ -2250,7 +2307,7 @@ body.focus-mode .content{padding-top:1rem;}
             <div class="guide-item"><b>6. Takrar Se Bachhein</b><span>«bhi»، «bahut»، «aur» baar baar na dohrayein.</span></div>
             <div class="guide-item"><b>7. Platform Ke Mutabiq</b><span>WhatsApp chhota, FB engaging, X 280 chars, YouTube title+desc.</span></div>
             <div class="guide-item"><b>8. Emoji Ka Istemal</b><span>«Kam» level rakhein — sirf zaroorat par.</span></div>
-            <div class="guide-item"><b>9. Urdu/Arabi A'rab</b><span>Zaroorat par «Urdu/Arabi A'rab» dabayein — کتاب → کِتَاب، اللہ → اَللّٰہ.</span></div>
+            <div class="guide-item"><b>9. Arabi & Urdu A'rab</b><span>«Arabi A'rab» Arabi par har harf par mukammal A'rab lagata hai. «Urdu A'rab» mein jin alfaz ko tap karke chunein sirf unhi par aam Urdu tarz ka A'rab lagta hai.</span></div>
             <div class="guide-item"><b>10. Clean Copy</b><span>«Clean Copy» dabayein — zero-width aur extra spaces hat jayenge.</span></div>
             <div class="guide-item"><b>11. Bayan Refiner</b><span>بیان کا انداز برقرار رکھتے ہوئے الفاظ درست اور تکرار ختم کرنے کے لیے «Bayan» صفحہ استعمال کریں۔</span></div>
             <div class="guide-item"><b>12. Quiz & Mukalama</b><span>بچوں یا دارالعلوم کے طلبہ کے لیے کوئز یا مکالمہ/مقدمہ «Quiz» صفحہ سے بنائیں۔</span></div>
@@ -2330,8 +2387,8 @@ body.focus-mode .content{padding-top:1rem;}
 <!-- ================= A'RAB MODAL ================= -->
 <div class="modal-backdrop" id="aerabModal">
   <div class="modal-box">
-    <h3><svg class="ic ic-lg" style="color:var(--primary)"><use href="#i-tashkeel"/></svg> Urdu & Arabi A'rab (Tashkeel)</h3>
-    <p class="sub">Urdu aur Arabic dono ke zaroori lafzon par A'rab lagayein. Offline Smart Dictionary turant kaam karti hai, aur AI (Gemini) se aur behtar contextual A'rab lag sakta hai.</p>
+    <h3><svg class="ic ic-lg" style="color:var(--primary)"><use href="#i-tashkeel"/></svg> Arabi A'rab (Mukammal Tashkeel)</h3>
+    <p class="sub">Arabi (Quran ki ayat, hadees, dua, Arabi jumle) ke <strong>har harf par mukammal A'rab</strong>. Urdu alfaz ko haath nahi lagaya jata — unke liye alag <strong>Urdu A'rab</strong> button hai. Agar editor mein koi hissa select hai to sirf wahi hissa liya jayega.</p>
     <div id="aerabMeta" style="font-size:.78rem;font-weight:800;color:var(--primary-2);margin-bottom:.55rem;"></div>
     <div class="compare-grid" style="margin-bottom:.75rem;">
       <div>
@@ -2345,12 +2402,63 @@ body.focus-mode .content{padding-top:1rem;}
     </div>
     <div class="card-actions" style="flex-wrap:wrap;gap:.4rem;justify-content:space-between;">
       <div style="display:flex;gap:.38rem;flex-wrap:wrap;">
-        <button class="btn btn-primary btn-sm" onclick="applyOfflineAerab()">⚡ Offline Smart A'rab</button>
-        <button class="btn btn-accent btn-sm" onclick="applyAiAerab()">✨ AI Contextual A'rab</button>
+        <button class="btn btn-primary btn-sm" onclick="applyOfflineAerab()">⚡ Offline (Mashhoor Arabi Jumle)</button>
+        <button class="btn btn-accent btn-sm" onclick="applyAiAerab()">✨ AI Mukammal Arabi A'rab</button>
       </div>
       <div style="display:flex;gap:.38rem;flex-wrap:wrap;">
         <button class="btn btn-outline btn-sm" onclick="closeAerabModal()">Band</button>
         <button class="btn btn-success btn-sm" onclick="commitAerabToEditor()">✅ Editor Mein Rakhein</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HEADINGS MODAL ================= -->
+<div class="modal-backdrop" id="headingsModal">
+  <div class="modal-box" style="max-width:680px;">
+    <h3><svg class="ic ic-lg" style="color:var(--primary)"><use href="#i-bayan"/></svg> Unwan aur Sub-unwan</h3>
+    <p class="sub">Har unwan ke 3–4 options diye gaye hain — jo munasib lage wahi chunein. Chune hue unwan editor mein sahi jagah par lag jayenge.</p>
+    <div id="hdStatus" style="font-size:.78rem;font-weight:800;color:var(--primary-2);margin-bottom:.5rem;"></div>
+    <div id="hdBody" style="max-height:55vh;overflow-y:auto;"></div>
+    <div class="card-actions" style="flex-wrap:wrap;gap:.4rem;justify-content:space-between;margin-top:.7rem;">
+      <div style="display:flex;gap:.38rem;flex-wrap:wrap;">
+        <label class="checkbox-pill"><input type="checkbox" id="hdWantSubs" checked> Sub-unwan bhi</label>
+        <button class="btn btn-accent btn-sm" onclick="runHeadings()">🔄 Naye options</button>
+      </div>
+      <div style="display:flex;gap:.38rem;flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="closeHeadingsModal()">Band</button>
+        <button class="btn btn-success btn-sm" onclick="applyHeadings()">✅ Editor Mein Lagayein</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= URDU A'RAB MODAL ================= -->
+<div class="modal-backdrop" id="urduAerabModal">
+  <div class="modal-box" style="max-width:680px;">
+    <h3><svg class="ic ic-lg" style="color:var(--primary)"><use href="#i-tashkeel"/></svg> Urdu A'rab — Chune Hue Alfaz</h3>
+    <p class="sub">Jin Urdu alfaz par A'rab chahiye unhein <strong>tap karke chunein</strong>. A'rab aam Urdu tarz par lagega — sirf zaroori harf par, har harf par nahi (jaise عِلم، کِتاب، رَحمت، اُمّت). Arabi ke liye alag <strong>Arabi A'rab</strong> button hai.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-bottom:.5rem;">
+      <span id="uaCount" class="stat-pill"><b>0</b> alfaz chune gaye</span>
+      <button class="btn btn-outline btn-sm" onclick="uaSelectKnown()">Mashhoor alfaz chunein</button>
+      <button class="btn btn-ghost btn-sm" onclick="uaClear()">Chune hue saaf</button>
+      <div class="opt-pill"><label>Tarz</label>
+        <select id="uaStyle"><option value="minimal" selected>Aam (kam se kam)</option><option value="fuller">Zyada wazeh</option></select>
+      </div>
+    </div>
+    <div id="uaChips" class="wchip-wrap"></div>
+    <div id="uaMeta" style="font-size:.78rem;font-weight:800;color:var(--primary-2);margin-bottom:.45rem;"></div>
+    <div class="ctrl-label" style="margin-bottom:.22rem;">Baad Mein (Preview)</div>
+    <div id="uaAfter" class="compare-box lang-ur" dir="rtl" style="min-height:90px;max-height:150px;margin-bottom:.7rem;"></div>
+    <div class="card-actions" style="flex-wrap:wrap;gap:.4rem;justify-content:space-between;">
+      <div style="display:flex;gap:.38rem;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="uaApplyOffline()">⚡ Offline Dictionary</button>
+        <button class="btn btn-accent btn-sm" onclick="uaApplyAi()">✨ AI Contextual</button>
+        <button class="btn btn-ghost btn-sm" onclick="uaReset()">↺ A'rab hatayein</button>
+      </div>
+      <div style="display:flex;gap:.38rem;flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="closeUrduAerabModal()">Band</button>
+        <button class="btn btn-success btn-sm" onclick="uaCommit()">✅ Editor Mein Rakhein</button>
       </div>
     </div>
   </div>
@@ -2383,6 +2491,15 @@ body.focus-mode .content{padding-top:1rem;}
       <label>Custom Model ID:</label>
       <input type="text" id="customModelInput" style="width:100%;" placeholder="Masalan: gemini-3.5-flash-lite" />
     </div>
+    <div class="form-group">
+      <label class="checkbox-pill" style="width:100%;"><input type="checkbox" id="apiRemember" checked> Key is device par yaad rakhein (na chunein to sirf is session tak)</label>
+    </div>
+    <details class="form-group" style="margin-bottom:.8rem;">
+      <summary style="cursor:pointer;font-weight:800;font-size:.8rem;">🔒 Mehfooz Proxy (Optional — behtar hifazat)</summary>
+      <p class="help-note" style="margin:.45rem 0;">Agar app doosron ke saath share karte hain to API key browser mein rakhne ke bajaye ek chhote proxy (Cloudflare Worker) par rakhein. Yahan sirf proxy ka URL likhein — phir key likhne ki zaroorat nahi.</p>
+      <input type="text" id="proxyUrlInput" style="width:100%;margin-bottom:.4rem;" placeholder="https://qalam-proxy.xxxx.workers.dev" />
+      <input type="password" id="proxyTokenInput" style="width:100%;" placeholder="App Token (agar proxy mein lagaya ho)" />
+    </details>
     <div class="card-actions">
       <button class="btn btn-outline" onclick="closeApiModal()">Band</button>
       <button class="btn btn-primary" onclick="saveApiKey()">Save</button>
@@ -2394,7 +2511,7 @@ body.focus-mode .content{padding-top:1rem;}
 
 <script>
 /* ================= STATE ================= */
-let apiKey = localStorage.getItem('alqalam_gemini_key') || '';
+let apiKey = sessionStorage.getItem('alqalam_gemini_key') || localStorage.getItem('alqalam_gemini_key') || '';
 let selectedModel = localStorage.getItem('alqalam_gemini_model') || 'gemini-3.5-flash-lite';
 let autoSaveTimer = null;
 let paperCounter = 1;
@@ -2554,6 +2671,9 @@ function toggleCustomModelField() {
 }
 function openApiModal() {
   document.getElementById('apiKeyInput').value = apiKey;
+  document.getElementById('apiRemember').checked = localStorage.getItem('alqalam_remember_key') !== '0';
+  document.getElementById('proxyUrlInput').value = localStorage.getItem('alqalam_proxy_url') || '';
+  document.getElementById('proxyTokenInput').value = localStorage.getItem('alqalam_proxy_token') || '';
   const known = ['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-3.5-pro','gemini-3.0-flash','gemini-3.0-pro','gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.5-pro'];
   const sel = document.getElementById('modelSelect');
   if (known.includes(selectedModel)) {
@@ -2572,7 +2692,14 @@ function saveApiKey() {
   const selVal = document.getElementById('modelSelect').value;
   const customVal = (document.getElementById('customModelInput').value || '').trim();
   selectedModel = (selVal === 'custom' && customVal) ? customVal : (selVal === 'custom' ? 'gemini-3.5-flash-lite' : selVal);
-  localStorage.setItem('alqalam_gemini_key', apiKey);
+  const remember = document.getElementById('apiRemember').checked;
+  if (remember) { localStorage.setItem('alqalam_gemini_key', apiKey); sessionStorage.removeItem('alqalam_gemini_key'); }
+  else { sessionStorage.setItem('alqalam_gemini_key', apiKey); localStorage.removeItem('alqalam_gemini_key'); }
+  localStorage.setItem('alqalam_remember_key', remember ? '1' : '0');
+  const pu = document.getElementById('proxyUrlInput').value.trim().replace(/\/+$/, '');
+  const pt = document.getElementById('proxyTokenInput').value.trim();
+  if (pu) localStorage.setItem('alqalam_proxy_url', pu); else localStorage.removeItem('alqalam_proxy_url');
+  if (pt) localStorage.setItem('alqalam_proxy_token', pt); else localStorage.removeItem('alqalam_proxy_token');
   localStorage.setItem('alqalam_gemini_model', selectedModel);
   updateApiBadge(); updateSettingsStatus(); closeApiModal();
   showToast('API Key aur Model save ho gaye!', 'success');
@@ -2584,7 +2711,7 @@ function updateApiBadge() {
   const modelShort = document.getElementById('apiModelShort');
   const topDot = document.getElementById('apiTopDot');
   const topText = document.getElementById('apiTopText');
-  if (apiKey) {
+  if (apiKey || getProxyUrl()) {
     if (chip) chip.classList.add('connected');
     if (dot) dot.style.background = 'var(--success)';
     if (txt) txt.textContent = 'API Connected';
@@ -2602,7 +2729,7 @@ function updateApiBadge() {
 }
 function updateSettingsStatus() {
   const s = document.getElementById('apiSettingsStatus');
-  if (s) s.textContent = apiKey ? 'Connected: ' + selectedModel : 'Key nahi hai — AI features ke liye set karein';
+  if (s) s.textContent = (apiKey || getProxyUrl()) ? 'Connected: ' + selectedModel : 'Key nahi hai — AI features ke liye set karein';
 }
 
 /* ================= LANG CLASSES ================= */
@@ -2778,11 +2905,38 @@ function parseGeminiJsonResilient(rawText) {
 }
 
 /* ================= GEMINI CALLS ================= */
+const QH_WARN_HTML = '<div class="warn-box">⚠️ Ayat/hadees ki jaanch AI ne ki hai — shaya karne se pehle Manual verification zaroori hai.</div>';
+const OFFLINE_MSG = 'Internet nahi hai — AI features (proofreading, quiz, tarjuma, SEO wagairah) ke liye internet zaroori hai. Offline Tools phir bhi chalte hain.';
+function getProxyUrl() { return (localStorage.getItem('alqalam_proxy_url') || '').trim().replace(/\/+$/, ''); }
+function geminiUrl(model, key) {
+  const proxy = getProxyUrl();
+  if (proxy) return `${proxy}/v1beta/models/${model}:generateContent`;
+  return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+}
+async function geminiFetch(url, bodyObj) {
+  const headers = { 'Content-Type': 'application/json' };
+  const tok = localStorage.getItem('alqalam_proxy_token');
+  if (getProxyUrl() && tok) headers['x-app-token'] = tok;
+  try {
+    return await fetch(url, { method: 'POST', headers, body: JSON.stringify(bodyObj) });
+  } catch (e) {
+    if (!navigator.onLine) throw new Error(OFFLINE_MSG);
+    throw new Error('Server se raabta nahi ho saka — internet, proxy URL ya network check karein.');
+  }
+}
+function updateOnlineBar() {
+  const b = document.getElementById('offlineBar');
+  if (b) b.style.display = navigator.onLine ? 'none' : 'block';
+}
+window.addEventListener('online', () => { updateOnlineBar(); showToast('Internet wapas aa gaya.', 'success'); });
+window.addEventListener('offline', () => { updateOnlineBar(); showToast('Internet band hai — AI buttons nahi chalenge.', 'error'); });
+window.addEventListener('DOMContentLoaded', updateOnlineBar);
+
 async function callGeminiSingleModel(modelName, key, promptText, expectJson) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(key)}`;
+  const url = geminiUrl(modelName, key);
   const body = { contents: [{ parts: [{ text: promptText }] }], generationConfig: { temperature: 0.3 } };
   if (expectJson) body.generationConfig.responseMimeType = 'application/json';
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await geminiFetch(url, body);
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     const err = new Error(errData.error?.message || 'API error');
@@ -2793,9 +2947,10 @@ async function callGeminiSingleModel(modelName, key, promptText, expectJson) {
   return expectJson ? parseGeminiJsonResilient(raw) : raw;
 }
 async function callGemini(promptText, expectJson = true) {
-  const key = (localStorage.getItem('alqalam_gemini_key') || apiKey || '').trim();
+  if (!navigator.onLine) throw new Error(OFFLINE_MSG);
+  const key = (apiKey || '').trim();
   const model = localStorage.getItem('alqalam_gemini_model') || selectedModel || 'gemini-3.5-flash-lite';
-  if (!key) { openApiModal(); throw new Error('Pehle API Key save karein.'); }
+  if (!key && !getProxyUrl()) { openApiModal(); throw new Error('Pehle API Key save karein.'); }
   const order = [model, 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.0-flash', 'gemini-3.5-pro', 'gemini-2.5-flash'].filter((v, i, a) => a.indexOf(v) === i);
   let lastErr = null;
   for (const m of order) {
@@ -2892,54 +3047,59 @@ const URDU_ARABIC_AERAB_MAP = [
   ['سمیع', 'سَمِیع'],
   ['بصیر', 'بَصِیر']
 ];
-function applyOfflineAerabToText(input) {
+const ARABIC_PHRASES_AERAB = URDU_ARABIC_AERAB_MAP.slice(0, 14);
+function applyOfflineAerabToText(input, list = URDU_ARABIC_AERAB_MAP) {
   if (!input) return { text: '', changed: 0 };
   let out = input, changed = 0;
-  URDU_ARABIC_AERAB_MAP.forEach(([plain, withAerab]) => {
+  list.forEach(([plain, withAerab]) => {
     const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const re = new RegExp('(?<![\\u0600-\\u06FF\\u064B-\\u065F\\u0670])' + escaped + '(?![\\u0600-\\u06FF\\u064B-\\u065F\\u0670])', 'g');
     out = out.replace(re, () => { changed++; return withAerab; });
   });
   return { text: out, changed };
 }
+let aerabRange = null;
 function openAerabModal() {
   const ta = document.getElementById('mainTextarea');
-  const txt = ta.value.trim();
-  if (!txt) { showToast('Pehle editor mein Urdu/Arabi tehreer likhein.', 'error'); return; }
+  const st = ta.selectionStart, en = ta.selectionEnd;
+  aerabRange = (typeof st === 'number' && en > st) ? [st, en] : null;
+  const txt = aerabRange ? ta.value.slice(st, en) : ta.value;
+  if (!txt.trim()) { showToast('Pehle editor mein Arabi tehreer likhein (ya Arabi hissa select karein).', 'error'); return; }
   aerabDraftText = txt;
   document.getElementById('aerabBefore').textContent = txt;
   document.getElementById('aerabAfter').textContent = txt;
-  document.getElementById('aerabMeta').textContent = 'Abhi "Offline Smart A\'rab" ya "AI Contextual A\'rab" dabayein.';
+  document.getElementById('aerabMeta').textContent = aerabRange
+    ? 'Sirf select kiya hua hissa liya gaya hai.'
+    : 'Poora editor liya gaya hai — sirf Arabi hissa par A\'rab lagega, Urdu alfaz waise hi rahenge.';
   document.getElementById('aerabModal').classList.add('open');
 }
 function closeAerabModal() { document.getElementById('aerabModal').classList.remove('open'); }
 function applyOfflineAerab() {
   const before = document.getElementById('aerabBefore').textContent || aerabDraftText;
-  const res = applyOfflineAerabToText(before);
+  const res = applyOfflineAerabToText(before, ARABIC_PHRASES_AERAB);
   aerabDraftText = res.text;
   document.getElementById('aerabAfter').textContent = res.text;
   if (res.changed > 0) {
-    document.getElementById('aerabMeta').textContent = `Offline A'rab: ${res.changed} lafzon par A'rab lagaye gaye.`;
-    showToast(`${res.changed} lafzon par A'rab lagaye gaye!`, 'success');
+    document.getElementById('aerabMeta').textContent = `Offline: ${res.changed} mashhoor Arabi jumlon par A'rab laga. Baqi Arabi ke liye AI Mukammal A'rab dabayein.`;
+    showToast(`${res.changed} jumlon par A'rab lagaya gaya!`, 'success');
   } else {
-    document.getElementById('aerabMeta').textContent = 'Is text mein mashhoor lafz nahi mile — AI Contextual A\'rab try karein.';
-    showToast('Offline dictionary mein match nahi mila — AI try karein.', 'error');
+    document.getElementById('aerabMeta').textContent = 'Offline dictionary sirf mashhoor jumlon (bismillah, salawat wagairah) ke liye hai. Ayat/hadees ke liye AI Mukammal Arabi A\'rab dabayein.';
+    showToast('Offline match nahi mila — AI Mukammal A\'rab try karein.', 'error');
   }
 }
 async function applyAiAerab() {
   const before = document.getElementById('aerabAfter').textContent || document.getElementById('aerabBefore').textContent;
   if (!before.trim()) return;
   const meta = document.getElementById('aerabMeta');
-  meta.textContent = 'AI contextual A\'rab (Urdu + Arabi) lag raha hai...';
-  setProgress(true, 45, 'AI A\'rab (Urdu + Arabi)...');
+  meta.textContent = 'AI Arabi A\'rab laga raha hai...';
+  setProgress(true, 45, 'AI Arabi A\'rab...');
   try {
-    const out = await callGemini(`You are an expert in Urdu and Arabic Tashkeel (A'rab / Harakat).
-Add appropriate A'rab / diacritics to BOTH Urdu and Arabic words in the text below where needed for correct pronunciation, grammar, or Islamic terms.
+    const out = await callGemini(`You are an expert in Arabic tashkeel (i'rab / harakat).
+Add COMPLETE and accurate tashkeel on EVERY letter of the ARABIC-language words in the text below: Quranic verses, Hadith text, duas, Arabic phrases and Arabic sentences. Use fatha, kasra, damma, sukun, shadda, tanween and madd where grammatically correct.
 RULES:
-1) Urdu words that need A'rab MUST receive visible harakat (e.g. کتاب → کِتَاب, علم → عِلْم, حدیث → حَدِیث, قرآن → قُرْآن, اللہ → اَللّٰہ, محمد → مُحَمَّد, رحمت → رَحْمَت, صبر → صَبْر, دین → دِین, امت → اُمَّت).
-2) Arabic Quranic verses / phrases should receive accurate complete A'rab.
-3) Preserve all punctuation, line breaks, and exact wording — do NOT rewrite or translate.
-4) Return ONLY the A'rabbed text, nothing else.
+1) Apply ONLY to Arabic-language words. Do NOT add any diacritics to Urdu-language words and do NOT change Urdu words at all. If the whole text is Arabic, apply to all of it.
+2) Preserve every letter, word, punctuation mark and line break exactly. Do NOT rewrite, correct or translate anything.
+3) Return ONLY the resulting text, nothing else.
 Text:
 """${before.slice(0, 8000)}"""`, false);
     const cleaned = out.trim().replace(/^```[\s\S]*?\n|```$/g, '').trim();
@@ -2947,8 +3107,8 @@ Text:
     aerabDraftText = cleaned;
     document.getElementById('aerabAfter').textContent = cleaned;
     const afterCount = (cleaned.match(/[\u064B-\u065F\u0670]/g) || []).length;
-    meta.textContent = `AI A'rab mukammal — kul ${afterCount} harakat/A'rab markers.`;
-    showToast('AI Urdu/Arabi A\'rab mukammal!', 'success');
+    meta.textContent = `AI Arabi A'rab mukammal — kul ${afterCount} harakat. Ayat ka matn mustanad mushaf se zaroor milayein.`;
+    showToast('Arabi A\'rab mukammal!', 'success');
   } catch (err) {
     meta.textContent = 'AI error: ' + err.message;
     showToast('AI Error: ' + err.message, 'error');
@@ -2957,9 +3117,161 @@ Text:
 function commitAerabToEditor() {
   const result = document.getElementById('aerabAfter').textContent.trim();
   if (!result) return;
-  document.getElementById('mainTextarea').value = result;
+  const ta = document.getElementById('mainTextarea');
+  if (aerabRange) ta.value = ta.value.slice(0, aerabRange[0]) + result + ta.value.slice(aerabRange[1]);
+  else ta.value = result;
   updateStats(); pushHistory(); closeAerabModal();
   showToast('A\'rab wali tehreer editor mein rakh di gayi!', 'success');
+}
+
+/* ================= URDU A'RAB (chune hue alfaz, aam tarz) ================= */
+const URDU_MIN_AERAB_PAIRS = [
+  ['علم','عِلم'],['علوم','عُلوم'],['کتاب','کِتاب'],['کتب','کُتُب'],['رحمت','رَحمت'],['دین','دِین'],['ایمان','اِیمان'],
+  ['اسلام','اِسلام'],['مسلمان','مُسلمان'],['نماز','نَماز'],['زکوٰۃ','زَکوٰۃ'],['حج','حَج'],['صبر','صَبر'],['شکر','شُکر'],
+  ['عقل','عَقل'],['حق','حَق'],['رب','رَبّ'],['امت','اُمّت'],['سنت','سُنّت'],['صحابہ','صَحابہ'],['صحابی','صَحابی'],
+  ['امام','اِمام'],['علماء','عُلَماء'],['عالم','عالِم'],['فقہ','فِقہ'],['تفسیر','تَفسیر'],['جنت','جَنّت'],['جہنم','جَہنّم'],
+  ['قیامت','قِیامت'],['دعا','دُعا'],['سلام','سَلام'],['درود','دُرود'],['شریعت','شَریعت'],['حقیقت','حَقیقت'],['معرفت','مَعرفت'],
+  ['استغفار','اِستغفار'],['شہید','شَہید'],['مجاہد','مُجاہد'],['صادق','صادِق'],['امین','اَمین'],['صدیق','صِدّیق'],
+  ['غفور','غَفور'],['رحیم','رَحیم'],['کریم','کَریم'],['عظیم','عَظیم'],['حکیم','حَکیم'],['علیم','عَلیم'],['قدیر','قَدیر'],
+  ['سمیع','سَمیع'],['بصیر','بَصیر'],['حدیث','حَدیث'],['احادیث','اَحادیث'],['قرآن','قُرآن'],['محمد','مُحَمّد'],
+  ['رسول','رَسول'],['نبی','نَبی'],['عمل','عَمَل'],['ذکر','ذِکر'],['فکر','فِکر'],['عبادت','عِبادت'],['تقویٰ','تَقویٰ'],
+  ['خلافت','خِلافت'],['ہجرت','ہِجرت'],['جہاد','جِہاد'],['وحی','وَحی'],['ہدایت','ہِدایت'],['گناہ','گُناہ'],['ثواب','ثَواب'],
+  ['عذاب','عَذاب'],['برکت','بَرکت'],['فضیلت','فَضیلت'],['نعمت','نِعمت'],['مغفرت','مَغفِرت'],['شفاعت','شَفاعت'],
+  ['توکل','تَوَکُّل'],['اخلاص','اِخلاص'],['تقدیر','تَقدیر'],['حکمت','حِکمت'],['سیرت','سِیرت'],['صحیح','صَحیح'],['ضعیف','ضَعیف']
+];
+const URDU_MIN_AERAB = Object.fromEntries(URDU_MIN_AERAB_PAIRS);
+const UA_LETTER = '\\u0621-\\u064A\\u0671-\\u06D3\\u06D5\\u06FA-\\u06FF\\u0750-\\u077F';
+const UA_LETTER_RE = new RegExp('[' + UA_LETTER + ']');
+const UA_PART_RE = new RegExp('^([^' + UA_LETTER + ']*)([\\s\\S]*?)([^' + UA_LETTER + '\\u064B-\\u065F\\u0670\\u200C\\u200D]*)$');
+function uaStrip(w) { return w.replace(/[\u064B-\u065F\u0670]/g, ''); }
+function uaParts(tok) {
+  const m = tok.match(UA_PART_RE);
+  return m ? { lead: m[1], core: m[2], trail: m[3] } : { lead: '', core: tok, trail: '' };
+}
+let uaTokens = [], uaSel = new Set(), uaResult = null;
+
+function openUrduAerabModal() {
+  const ta = document.getElementById('mainTextarea');
+  const txt = ta.value;
+  if (!txt.trim()) { showToast('Pehle editor mein Urdu tehreer likhein.', 'error'); return; }
+  const st = ta.selectionStart, en = ta.selectionEnd;
+  uaTokens = txt.split(/(\s+)/);
+  uaSel = new Set(); uaResult = null;
+  let pos = 0;
+  uaTokens.forEach((tok, i) => {
+    const s0 = pos, e0 = pos + tok.length;
+    pos = e0;
+    if (typeof st === 'number' && en > st && tok.trim() && UA_LETTER_RE.test(tok) && s0 < en && e0 > st) uaSel.add(i);
+  });
+  renderUaChips();
+  showUaAfter();
+  document.getElementById('uaMeta').textContent = uaSel.size
+    ? `Editor mein select kiye hue ${uaSel.size} alfaz khud chun liye gaye hain.`
+    : 'Jin alfaz par A\'rab chahiye unhein tap karein.';
+  document.getElementById('urduAerabModal').classList.add('open');
+}
+function closeUrduAerabModal() { document.getElementById('urduAerabModal').classList.remove('open'); }
+function renderUaChips() {
+  const box = document.getElementById('uaChips');
+  box.innerHTML = '';
+  const cur = uaResult || uaTokens;
+  uaTokens.forEach((orig, i) => {
+    if (!orig.trim()) return;
+    const selectable = UA_LETTER_RE.test(orig);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wchip' + (uaSel.has(i) ? ' on' : '') + (selectable ? '' : ' dim');
+    b.textContent = cur[i];
+    if (selectable) b.onclick = () => {
+      if (uaSel.has(i)) uaSel.delete(i); else uaSel.add(i);
+      b.classList.toggle('on');
+      updateUaCount();
+    };
+    box.appendChild(b);
+  });
+  updateUaCount();
+}
+function updateUaCount() {
+  document.getElementById('uaCount').innerHTML = `<b>${uaSel.size}</b> alfaz chune gaye`;
+}
+function showUaAfter() { document.getElementById('uaAfter').textContent = (uaResult || uaTokens).join(''); }
+function uaClear() { uaSel.clear(); renderUaChips(); }
+function uaSelectKnown() {
+  let n = 0;
+  uaTokens.forEach((tok, i) => {
+    if (!tok.trim()) return;
+    if (URDU_MIN_AERAB[uaStrip(uaParts(tok).core)]) { uaSel.add(i); n++; }
+  });
+  renderUaChips();
+  document.getElementById('uaMeta').textContent = n ? `${n} mashhoor alfaz chun liye gaye. Zaroorat ho to tap karke kam/zyada karein.` : 'Dictionary ke koi alfaz is text mein nahi mile.';
+}
+function uaReset() { uaResult = null; renderUaChips(); showUaAfter(); document.getElementById('uaMeta').textContent = 'A\'rab hata diya gaya.'; }
+function uaApplyOffline() {
+  if (!uaSel.size) { showToast('Pehle kuch alfaz chunein.', 'error'); return; }
+  const res = (uaResult || uaTokens).slice();
+  let ok = 0; const miss = [];
+  uaSel.forEach(i => {
+    const p = uaParts(res[i]);
+    if (/[\u064B-\u065F\u0670]/.test(p.core)) return;
+    const rp = URDU_MIN_AERAB[p.core];
+    if (rp) { res[i] = p.lead + rp + p.trail; ok++; } else miss.push(p.core);
+  });
+  uaResult = res; renderUaChips(); showUaAfter();
+  document.getElementById('uaMeta').textContent = `${ok} alfaz par A'rab laga.` + (miss.length ? ` ${miss.length} alfaz dictionary mein nahi mile (${miss.slice(0, 6).join('، ')}) — unke liye AI Contextual dabayein.` : '');
+  showToast(ok ? `${ok} alfaz par A'rab laga!` : 'Dictionary mein match nahi mila — AI try karein.', ok ? 'success' : 'error');
+}
+async function uaApplyAi() {
+  if (!uaSel.size) { showToast('Pehle kuch alfaz chunein.', 'error'); return; }
+  const base = (uaResult || uaTokens).slice();
+  let idxs = [...uaSel].filter(i => !/[\u064B-\u065F\u0670]/.test(uaParts(base[i]).core)).sort((x, y) => x - y);
+  if (!idxs.length) { showToast('Chune hue alfaz par pehle se A\'rab hai.', 'error'); return; }
+  const sel = new Set(idxs);
+  let marked = '', maxIdx = -1;
+  for (let i = 0; i < base.length; i++) {
+    const p = uaParts(base[i]);
+    const piece = sel.has(i) ? `${p.lead}[[${i}:${p.core}]]${p.trail}` : base[i];
+    if ((marked.length + piece.length) > 14000) break;
+    marked += piece; maxIdx = i;
+  }
+  const skipped = idxs.filter(i => i > maxIdx).length;
+  idxs = idxs.filter(i => i <= maxIdx);
+  const style = document.getElementById('uaStyle').value;
+  const styleRule = style === 'minimal'
+    ? 'MINIMAL (common Urdu style): write harakat ONLY on the letter(s) really needed to prevent mispronunciation (usually one zabar/zer/pesh on the ambiguous letter; tashdeed only where it is part of the word). Do NOT put harakat on every letter and avoid sukun marks. Examples: علم→عِلم, کتاب→کِتاب, رحمت→رَحمت, امت→اُمّت, حدیث→حَدیث, عالم→عالِم.'
+    : 'FULLER: write harakat on all ambiguous letters including sukun where helpful, but still not necessarily on every single letter. Examples: علم→عِلْم, کتاب→کِتَاب, رحمت→رَحْمَت.';
+  const meta = document.getElementById('uaMeta');
+  meta.textContent = 'AI A\'rab laga raha hai...';
+  setProgress(true, 45, 'AI Urdu A\'rab...');
+  try {
+    const res = await callGemini(`You are an expert in Urdu orthography. In the Urdu text below, some words are wrapped like [[7:علم]] (format [[id:word]]).
+For EACH wrapped word ONLY, return the same word with A'rab (harakat) in the COMMON URDU STYLE:
+${styleRule}
+Use the sentence context to choose the correct vowels (e.g. عَلَم vs عِلم). Do NOT change, add or remove any letter — only add harakat.
+Return STRICT JSON: {"items":[{"i":7,"word":"عِلم"}]}
+Text:
+"""${marked}"""`, true);
+    let applied = 0, bad = 0;
+    const out = base.slice();
+    (res.items || []).forEach(it => {
+      const i = Number(it.i), w = String(it.word || '').trim();
+      if (!sel.has(i) || !w || i > maxIdx) return;
+      const p = uaParts(base[i]);
+      if (uaStrip(w) !== uaStrip(p.core)) { bad++; return; }
+      out[i] = p.lead + w + p.trail; applied++;
+    });
+    uaResult = out; renderUaChips(); showUaAfter();
+    meta.textContent = `AI A'rab: ${applied} alfaz par laga.` + (bad ? ` ${bad} alfaz AI ne tabdeel kiye the, unhein chhor diya.` : '') + (skipped ? ` ${skipped} alfaz bohat lambe text ki wajah se shamil nahi hue.` : '');
+    showToast(`${applied} alfaz par A'rab laga!`, applied ? 'success' : 'error');
+  } catch (err) {
+    meta.textContent = 'AI error: ' + err.message;
+    showToast('AI Error: ' + err.message, 'error');
+  } finally { setTimeout(() => setProgress(false), 450); }
+}
+function uaCommit() {
+  if (!uaResult) { showToast('Pehle A\'rab lagayein.', 'error'); return; }
+  document.getElementById('mainTextarea').value = uaResult.join('');
+  updateStats(); pushHistory(); closeUrduAerabModal();
+  showToast('Urdu A\'rab editor mein rakh diya gaya!', 'success');
 }
 function removeAerab() {
   const ta = document.getElementById('mainTextarea');
@@ -3006,6 +3318,13 @@ async function runAction(mode) {
 
   setProgress(true, 20, `Processing...`);
   try {
+    if (mode === 'roman_urdu') {
+      const out = await callGemini(`Convert this Roman Urdu / Roman Hindi text into proper Urdu script. Keep the meaning 100% the same and do not rewrite. Output ONLY the Urdu text.\n"""\n${text.slice(0, 12000)}\n"""`, false);
+      document.getElementById('finalOutputArea').value = enforcePureScript(out.trim(), 'ur');
+      switchResultTab('output');
+      showToast('Roman → Urdu tayyar! "Editor Mein Rakhein" se lagayein.', 'success');
+      return;
+    }
     if (mode === 'quran_hadith') {
       const res = await callGemini(`Identify Quranic verses, Hadith, and Arabic phrases in this text. Provide verified source references (Surah/Ayah or Kitab/Jild/Safha/Muhaddith status) and note any unverified/weak claims. Output pure ${langName} where appropriate.
 Return JSON: { "items": [{ "quote": "", "type": "Quran/Hadith/Arabic", "source": "", "status": "Verified/Needs Check", "note": "" }] }
@@ -3029,14 +3348,11 @@ Text:\n"""\n${text.slice(0, 12000)}\n"""`, true);
       showToast(`Tarjuma (${trLang}) tayyar hai!`, 'success');
       return;
     }
-    if (mode === 'summary_title') {
-      const res = await callGemini(`Create a ${detailLevel} summary and 4 title suggestions in ${langName}.
-Return JSON: { "titles": ["","","",""], "summary": "" }
-Text:\n"""\n${text.slice(0, 12000)}\n"""`, true);
-      const titlesText = (res.titles || []).map((t, i) => `${i + 1}. ${t}`).join('\n');
-      document.getElementById('finalOutputArea').value = `عنوان کی تجاویز:\n${titlesText}\n\nخلاصہ:\n${res.summary || ''}`;
+    if (mode === 'summary') {
+      const out = await callGemini(`Write a ${detailLevel === 'short' ? 'short (3-4 sentences)' : 'detailed'} summary (khulasa) of the following text in ${langName}. Keep it faithful to the text, add nothing new. Output ONLY the summary.\n"""\n${text.slice(0, 12000)}\n"""`, false);
+      document.getElementById('finalOutputArea').value = enforcePureScript(out.trim(), langCode);
       switchResultTab('output');
-      showToast('Khulasa aur unwan tayyar hain!', 'success');
+      showToast('Khulasa tayyar hai!', 'success');
       return;
     }
     const focusMap = {
@@ -3044,7 +3360,8 @@ Text:\n"""\n${text.slice(0, 12000)}\n"""`, true);
       spelling: 'ONLY spelling/imla errors and wrong letters.',
       punctuation: 'ONLY punctuation marks (، ؛ ؟ ۔ " " !).',
       style: 'ONLY sentence structure, flow, and word repetition.',
-      paragraphs: 'ONLY clean paragraph division while preserving original words.'
+      paragraphs: 'ONLY clean paragraph division while preserving original words.',
+      takrar_rabt: 'TAKRAR KHATAM + RABT: (1) Remove unnecessary repetition: repeated words, repeated phrases, filler, and sentences that say the same thing twice. (2) Then join the remaining sentences of each paragraph smoothly using suitable connecting words / transitions in the text language (for Urdu e.g. لہٰذا، چنانچہ، نیز، اس کے علاوہ، لیکن، کیونکہ، اسی لیے) so that every paragraph reads as one flowing unit. Keep the original meaning, every fact and every Quran/Hadith/Arabic quotation unchanged. Do NOT add new information. Keep the existing paragraph division. In notes, list each removed repetition and each added connective.'
     };
     const res = await callGemini(`You are an expert proofreader of ${langName}.
 Task: ${focusMap[mode] || focusMap.all}
@@ -3058,6 +3375,7 @@ Return JSON:
 Text:\n"""\n${text.slice(0, 12000)}\n"""`, true);
 
     latestCorrectedText = enforcePureScript(res.correctedText || text, langCode);
+    latestCorrectedText = normalizeSpaces(latestCorrectedText);
     currentNotes = (res.notes || []).map(n => ({ ...n, suggestion: enforcePureScript(n.suggestion || '', langCode) }));
     renderNotes();
     renderWordDiff(text, latestCorrectedText);
@@ -3165,6 +3483,133 @@ function sendFormatToEditor() {
   showToast('Editor mein bhej diya!', 'success');
 }
 
+/* ================= UNWAN / SUB-UNWAN ================= */
+let hdParas = [], hdData = null;
+function hdSplitParas(text) {
+  let paras = text.split(/\n\s*\n/).map(t => t.trim()).filter(Boolean);
+  if (paras.length === 1 && /\n/.test(text.trim())) paras = text.split(/\n/).map(t => t.trim()).filter(Boolean);
+  return paras.slice(0, 40);
+}
+function openHeadingsModal() {
+  const text = document.getElementById('mainTextarea').value.trim();
+  if (!text) { showToast('Pehle text box mein tehreer likhein.', 'error'); return; }
+  hdParas = hdSplitParas(text);
+  document.getElementById('hdBody').innerHTML = '';
+  document.getElementById('headingsModal').classList.add('open');
+  runHeadings();
+}
+function closeHeadingsModal() { document.getElementById('headingsModal').classList.remove('open'); }
+async function runHeadings() {
+  const langCode = document.getElementById('editorLang').value;
+  const langName = LANG_NAMES[langCode];
+  const wantSubs = document.getElementById('hdWantSubs').checked;
+  const status = document.getElementById('hdStatus');
+  const numbered = hdParas.map((t, i) => `[${i + 1}] ${t.slice(0, 500)}`).join('\n\n');
+  status.textContent = 'Options tayyar ho rahe hain...';
+  setProgress(true, 40, 'Unwan tayyar ho raha hai...');
+  try {
+    const res = await callGemini(`You are an expert editor of ${langName} articles.
+Suggest headings for the article below (paragraphs are numbered).
+1) "titles": exactly 4 different title options for the whole article (short, clear, dignified; vary the style: direct, descriptive, literary, question/attention-grabbing).
+${wantSubs ? '2) "subheadings": for EACH numbered paragraph give exactly 3 short sub-heading options (3 to 7 words each) that fit that paragraph.' : '2) "subheadings": return an empty array.'}
+All headings MUST be in pure ${langName} script, with no quotation marks and no ending punctuation.
+Return STRICT JSON: {"titles":["","","",""],"subheadings":[{"p":1,"options":["","",""]}]}
+Article:
+"""
+${numbered}
+"""`, true);
+    const clean = x => enforcePureScript(String(x || ''), langCode).replace(/^["«»“”\s]+|["«»“”\s.۔]+$/g, '');
+    hdData = {
+      titles: (res.titles || []).map(clean).filter(Boolean).slice(0, 4),
+      subs: wantSubs ? (res.subheadings || []).map(x => ({ p: Number(x.p), options: (x.options || []).map(clean).filter(Boolean).slice(0, 3) })).filter(x => x.p >= 1 && x.p <= hdParas.length && x.options.length) : []
+    };
+    renderHeadings(langCode);
+    status.textContent = `${hdData.titles.length} unwan options` + (hdData.subs.length ? ` aur ${hdData.subs.length} paragraphon ke sub-unwan options.` : '.');
+  } catch (err) {
+    status.textContent = 'Error: ' + err.message;
+    showToast('Error: ' + err.message, 'error');
+  } finally { setTimeout(() => setProgress(false), 450); }
+}
+function renderHeadings(langCode) {
+  const cls = 'lang-' + langCode, dir = RTL_LANGS.includes(langCode) ? 'rtl' : 'ltr';
+  let html = `<div class="ctrl-label" style="margin-bottom:.3rem;">Unwan chunein:</div><div class="issue-card" style="margin-bottom:.7rem;">`;
+  hdData.titles.forEach((t, i) => {
+    html += `<label class="checkbox-pill" style="display:flex;width:100%;margin-bottom:.3rem;"><input type="radio" name="hdTitle" value="${i}" ${i === 0 ? 'checked' : ''}><span class="${cls}" dir="${dir}" style="flex:1;">${escapeHtml(t)}</span></label>`;
+  });
+  html += `<label class="checkbox-pill" style="display:flex;width:100%;"><input type="radio" name="hdTitle" value="custom"><input type="text" id="hdCustomTitle" placeholder="Ya apna unwan likhein..." style="flex:1;min-height:30px;" oninput="document.querySelector('input[name=hdTitle][value=custom]').checked=true"></label>`;
+  html += `<label class="checkbox-pill" style="display:flex;width:100%;margin-top:.3rem;"><input type="radio" name="hdTitle" value="none"> Koi unwan nahi</label></div>`;
+  if (hdData.subs.length) {
+    html += `<div class="ctrl-label" style="margin-bottom:.3rem;">Sub-unwan chunein (har paragraph ke liye):</div>`;
+    hdData.subs.forEach(sb => {
+      const snippet = hdParas[sb.p - 1].slice(0, 70) + (hdParas[sb.p - 1].length > 70 ? '…' : '');
+      html += `<div class="issue-card" style="margin-bottom:.55rem;"><div class="reason-text ${cls}" dir="${dir}" style="margin-bottom:.35rem;">پیرا ${sb.p}: ${escapeHtml(snippet)}</div>`;
+      sb.options.forEach((o, j) => {
+        html += `<label class="checkbox-pill" style="display:flex;width:100%;margin-bottom:.25rem;"><input type="radio" name="hdSub${sb.p}" value="${j}" ${j === 0 ? 'checked' : ''}><span class="${cls}" dir="${dir}" style="flex:1;">${escapeHtml(o)}</span></label>`;
+      });
+      html += `<label class="checkbox-pill" style="display:flex;width:100%;"><input type="radio" name="hdSub${sb.p}" value="none"> Is paragraph par sub-unwan nahi</label></div>`;
+    });
+  }
+  document.getElementById('hdBody').innerHTML = html;
+}
+function applyHeadings() {
+  if (!hdData) { showToast('Pehle options tayyar hone dein.', 'error'); return; }
+  const tSel = document.querySelector('input[name=hdTitle]:checked');
+  let title = '';
+  if (tSel) {
+    if (tSel.value === 'custom') title = (document.getElementById('hdCustomTitle').value || '').trim();
+    else if (tSel.value !== 'none') title = hdData.titles[Number(tSel.value)] || '';
+  }
+  const subMap = {};
+  hdData.subs.forEach(sb => {
+    const r = document.querySelector(`input[name=hdSub${sb.p}]:checked`);
+    if (r && r.value !== 'none') subMap[sb.p] = sb.options[Number(r.value)];
+  });
+  const parts = [];
+  if (title) parts.push(title);
+  hdParas.forEach((para, i) => { parts.push(subMap[i + 1] ? subMap[i + 1] + '\n' + para : para); });
+  document.getElementById('mainTextarea').value = parts.join('\n\n');
+  updateStats(); pushHistory(); closeHeadingsModal();
+  showToast('Unwan / sub-unwan editor mein lag gaye!', 'success');
+}
+
+/* ================= UNWAN / SUB-UNWAN END ================= */
+/* ================= SPACES NORMALIZER ================= */
+function normalizeSpaces(text) {
+  if (!text) return '';
+  let t = String(text)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u200B\uFEFF]/g, '')
+    .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\t]/g, ' ');
+  t = t.split('\n').map(line => line
+    .replace(/ {2,}/g, ' ')
+    .replace(/ +([\u064B-\u065F\u0670])/g, '$1')
+    .replace(/ +([،۔؟؛!])/g, '$1')
+    .replace(/([،۔؟؛])(?=[A-Za-z\u0621-\u064A\u0671-\u06D3\u06D5\u06FA-\u06FF\u0750-\u077F])/g, '$1 ')
+    .replace(/([(\[«﴿]) +/g, '$1')
+    .replace(/ +([)\]»﴾])/g, '$1')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+  ).join('\n');
+  return t.replace(/\n{3,}/g, '\n\n').trim();
+}
+function cleanSpacesEditor() {
+  const ta = document.getElementById('mainTextarea');
+  if (!ta.value.trim()) { showToast('Editor khali hai.', 'error'); return; }
+  const before = ta.value, after = normalizeSpaces(before);
+  if (before === after) { showToast('Spaces pehle se durust hain.', 'success'); return; }
+  ta.value = after; updateStats(); pushHistory();
+  const removed = before.length - after.length;
+  showToast(removed > 0 ? `Spaces durust: ${removed} ghair-zaroori character hataye.` : 'Spaces durust kar diye gaye.', 'success');
+}
+function cleanSpacesField(id) {
+  const el = document.getElementById(id);
+  if (!el || !el.value.trim()) { showToast('Text khali hai.', 'error'); return; }
+  const before = el.value, after = normalizeSpaces(before);
+  if (before === after) { showToast('Spaces pehle se durust hain.', 'success'); return; }
+  el.value = after;
+  showToast('Spaces durust kar diye gaye.', 'success');
+}
+
 /* ================= CLEAN COPY ================= */
 function cleanTypesettingCopy() {
   const ta = document.getElementById('mainTextarea');
@@ -3173,6 +3618,7 @@ function cleanTypesettingCopy() {
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+  txt = normalizeSpaces(txt);
   ta.value = txt; updateStats();
   navigator.clipboard.writeText(txt);
   showToast('Clean Typesetting Copy mukammal!', 'success');
@@ -3264,7 +3710,9 @@ async function runBayanRefiner() {
     sakht: document.getElementById('bayanSakht').checked,
     takrar: document.getElementById('bayanTakrar').checked,
     jumle: document.getElementById('bayanJumle').checked,
-    ayat: document.getElementById('bayanAyat').checked
+    ayat: document.getElementById('bayanAyat').checked,
+    rabt: document.getElementById('bayanRabt').checked,
+    spaces: document.getElementById('bayanSpaces').checked
   };
   const detailLevel = document.getElementById('bayanDetail').value;
   setProgress(true, 25, 'Bayan ka tajziya ho raha hai...');
@@ -3280,13 +3728,14 @@ ${opts.sakht ? '- Alfazi Sakht Durust: Fix word-level spelling mistakes, wrong l
 ${opts.takrar ? '- Takrar Nikalein: Remove unnecessary repetition (repeated phrases, filler words, redundant sentences that say the same thing twice). Keep intentional emphasis that the speaker uses for impact (e.g. deliberate "بہت اہم ہے، بہت اہم ہے" may stay if it is stylistic emphasis; ordinary filler repetitions must go).' : '- Do not remove repetition.'}
 ${opts.jumle ? '- Jumle Chhote Karein: Split overly long sentences into shorter, breathable spoken ones — but keep the spoken rhythm.' : '- Do not split sentences.'}
 ${opts.ayat ? '- Arabic/Ayat Check: Verify Quranic verses, Hadith quotes and Arabic phrases for correct spelling and A\'rab where commonly written; flag errors in changes[].' : '- Do not verify Arabic quotes.'}
+${opts.rabt ? '- Rabt (Jor): After removing repetition, where neighbouring sentences feel disconnected, join them with minimal, natural connecting words (for Urdu e.g. لہٰذا، چنانچہ، نیز، لیکن، کیونکہ) in the same spoken style of the speaker. Do NOT turn the bayan into formal essay prose and do not add new content.' : '- Do not add connecting words.'}
 
 Detail level: ${detailLevel}
 Return STRICT JSON (no extra text):
 {
   "correctedText": "",
   "changes": [
-    { "type": "imla | takrar | sakht | ayat", "original": "", "suggestion": "", "reason": "" }
+    { "type": "imla | takrar | sakht | ayat | rabt", "original": "", "suggestion": "", "reason": "" }
   ],
   "stats": { "originalWords": 0, "correctedWords": 0, "takrarRemoved": 0 }
 }
@@ -3297,6 +3746,7 @@ ${text.slice(0, 14000)}
 """`;
     const res = await callGemini(prompt, true);
     bayanLatestCorrected = enforcePureScript(res.correctedText || text, langCode);
+    if (opts.spaces) bayanLatestCorrected = normalizeSpaces(bayanLatestCorrected);
     bayanChanges = (res.changes || []).map(c => ({ ...c, suggestion: enforcePureScript(c.suggestion || '', langCode) }));
     renderBayanResults(text, bayanLatestCorrected, bayanChanges, res.stats || {}, langCode);
     showToast(`Bayan refine mukammal! ${bayanChanges.length} changes.`, 'success');
@@ -3316,7 +3766,8 @@ function renderBayanResults(original, corrected, changes, stats, langCode) {
       const tagClass =
         c.type === 'takrar' ? 'tag-takrar' :
         c.type === 'sakht' ? 'tag-sakht' :
-        c.type === 'ayat' ? 'tag-ayat' : 'tag-spelling';
+        c.type === 'ayat' ? 'tag-ayat' :
+        c.type === 'rabt' ? 'tag-ok' : 'tag-spelling';
       return `
         <div class="issue-card">
           <span class="issue-tag ${tagClass}">${escapeHtml(c.type || 'islah')}</span>
@@ -3329,6 +3780,7 @@ function renderBayanResults(original, corrected, changes, stats, langCode) {
       `;
     }).join('');
   }
+  if (changes.some(c => c.type === 'ayat')) notesBox.insertAdjacentHTML('afterbegin', QH_WARN_HTML);
   const a = (original || '').split(/\s+/), b = (corrected || '').split(/\s+/);
   const aSet = new Set(a), bSet = new Set(b);
   const delHtml = a.map(w => (!bSet.has(w) && w) ? `<span class="diff-del">${escapeHtml(w)}</span>` : escapeHtml(w)).join(' ');
@@ -3765,7 +4217,7 @@ function addPaperSlot() {
   const l = document.getElementById('seminarLang').value;
   const div = document.createElement('div');
   div.className = 'issue-card paper-slot';
-  div.innerHTML = `<div style="display:flex;gap:.38rem;margin-bottom:.32rem;"><input type="text" class="paper-title" placeholder="Maqala Nigar ${paperCounter}" style="flex:1;" /><button class="btn btn-outline btn-sm" onclick="removePaperSlot(this)">✖</button></div><input type="file" class="slot-file-input" accept=".pdf,.txt" onchange="handleSingleSlotFile(event, this)" style="width:100%;font-size:.77rem;margin-bottom:.32rem;" /><div class="slot-file-info" style="font-size:.73rem;color:var(--primary-2);"></div><textarea class="paper-text lang-${l}" dir="${RTL_LANGS.includes(l)?'rtl':'ltr'}" style="width:100%;min-height:92px;padding:.58rem;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);"></textarea>`;
+  div.innerHTML = `<div style="display:flex;gap:.38rem;margin-bottom:.32rem;"><input type="text" class="paper-title" placeholder="Maqala Nigar ${paperCounter}" style="flex:1;" /><button class="btn btn-outline btn-sm" onclick="removePaperSlot(this)">✖</button></div><input type="file" class="slot-file-input" accept=".pdf,.txt,.docx" onchange="handleSingleSlotFile(event, this)" style="width:100%;font-size:.77rem;margin-bottom:.32rem;" /><div class="slot-file-info" style="font-size:.73rem;color:var(--primary-2);"></div><textarea class="paper-text lang-${l}" dir="${RTL_LANGS.includes(l)?'rtl':'ltr'}" style="width:100%;min-height:92px;padding:.58rem;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);"></textarea>`;
   document.getElementById('papersContainer').appendChild(div);
 }
 function removePaperSlot(btn) {
@@ -3802,12 +4254,13 @@ function reconstructPdfPageItems(items) {
   }
   return out.replace(/[ \t]{2,}/g, ' ').trim();
 }
-async function extractPdfTextSafely(file, onProg) {
+async function extractPdfTextSafely(file, onProg, onOcr) {
   await ensurePdfJsLoaded();
   const langCode = document.getElementById('seminarLang').value;
   const langName = LANG_NAMES[langCode];
   const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
   let full = '';
+  let ocrPages = 0;
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
     let t = reconstructPdfPageItems((await page.getTextContent()).items);
@@ -3818,14 +4271,14 @@ async function extractPdfTextSafely(file, onProg) {
       await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
       const b64 = (c.toDataURL('image/jpeg', 0.8).split(',')[1] || '');
       c.width = 0; c.height = 0;
-      const key = (localStorage.getItem('alqalam_gemini_key') || apiKey || '').trim();
+      ocrPages++;
+      if (onOcr) onOcr(p, pdf.numPages, ocrPages);
+      if (!apiKey && !getProxyUrl()) { openApiModal(); throw new Error('Yeh PDF scanned (tasveeri) lagti hai — safha ' + p + ' ka text nahi nikal saka. OCR ke liye Gemini API Key zaroori hai: pehle key set karein, phir file dobara chunein.'); }
+      if (!navigator.onLine) throw new Error('Scanned PDF ke OCR ke liye internet zaroori hai. ' + OFFLINE_MSG);
       const model = localStorage.getItem('alqalam_gemini_model') || selectedModel;
-      if (!key) { openApiModal(); throw new Error('OCR ke liye API Key zaroori hai.'); }
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ inlineData: { mimeType: 'image/jpeg', data: b64 } }, { text: `Extract pure ${langName} text only.` }] }] })
-      });
-      const d = await r.json();
+      const r = await geminiFetch(geminiUrl(model, apiKey), { contents: [{ parts: [{ inlineData: { mimeType: 'image/jpeg', data: b64 } }, { text: `Extract pure ${langName} text only.` }] }] });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error('OCR fail (safha ' + p + '): ' + (d.error?.message || ('HTTP ' + r.status)));
       t = d.candidates?.[0]?.content?.parts?.[0]?.text || '';
     }
     full += `\n[صفحہ ${p}]\n` + enforcePureScript(t, langCode) + '\n';
@@ -3833,6 +4286,7 @@ async function extractPdfTextSafely(file, onProg) {
     if (onProg) onProg(p, pdf.numPages);
     await new Promise(r => setTimeout(r, 15));
   }
+  extractPdfTextSafely.lastOcr = ocrPages;
   return full.trim();
 }
 async function handleSingleSlotFile(ev, el) {
@@ -3847,11 +4301,19 @@ async function handleSingleSlotFile(ev, el) {
   setProgress(true, 10, 'File padhi ja rahi hai...');
   try {
     let out = '';
-    if (/\.pdf$/i.test(f.name)) out = await extractPdfTextSafely(f, (p, tot) => setProgress(true, (p / tot) * 100, `Safha ${p}/${tot}...`));
-    else out = await f.text();
+    if (/\.pdf$/i.test(f.name)) {
+      out = await extractPdfTextSafely(f,
+        (p, tot) => setProgress(true, (p / tot) * 100, `Safha ${p}/${tot} padha ja raha hai...`),
+        (p, tot, n) => setProgress(true, (p / tot) * 100, `Safha ${p}/${tot} — scanned safha, OCR chal raha hai (${n} safhe OCR se)...`));
+    } else if (/\.docx$/i.test(f.name)) {
+      out = await extractDocxText(f);
+    } else if (/\.doc$/i.test(f.name)) {
+      throw new Error('Purani .doc file supported nahi. Word mein "Save As → .docx" kar ke dobara chunein.');
+    } else out = await f.text();
     if (!title.value.trim()) title.value = f.name.replace(/\.(pdf|txt|doc|docx)$/i, '');
     ta.value = out.trim();
-    info.textContent = `${f.name} (${mb} MB) load ho gayi.`;
+    const ocrN = /\.pdf$/i.test(f.name) ? (extractPdfTextSafely.lastOcr || 0) : 0;
+    info.textContent = `${f.name} (${mb} MB) load ho gayi.` + (ocrN ? ` ${ocrN} scanned safhe OCR se padhe gaye — ek baar nazar-sani zaroor karein.` : '');
   } catch (err) {
     info.textContent = err.message;
     showToast(err.message, 'error');
@@ -3998,7 +4460,94 @@ function importAllData(ev) {
 function resetAll() {
   if (!confirm('Sab data delete karein? Yeh undo nahi hoga.')) return;
   localStorage.clear();
+  sessionStorage.clear();
   location.reload();
+}
+
+/* ================= LIBRARY LOADER, DOCX IMPORT, REAL DOCX / PDF EXPORT ================= */
+function loadScriptOnce(urls, globalName) {
+  const list = Array.isArray(urls) ? urls : [urls];
+  return new Promise((resolve, reject) => {
+    if (globalName && window[globalName]) { resolve(); return; }
+    let i = 0;
+    const next = () => {
+      if (i >= list.length) { reject(new Error('Zaroori library load nahi ho saki — internet check karein.')); return; }
+      const sc = document.createElement('script');
+      sc.src = list[i++];
+      sc.onload = () => resolve();
+      sc.onerror = () => { sc.remove(); next(); };
+      document.body.appendChild(sc);
+    };
+    next();
+  });
+}
+const MAMMOTH_URLS = ['https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.2/mammoth.browser.min.js'];
+const JSZIP_URLS = ['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'];
+async function extractDocxText(file) {
+  await loadScriptOnce(MAMMOTH_URLS, 'mammoth');
+  const r = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+  return (r.value || '').replace(/\n{3,}/g, '\n\n').trim();
+}
+function xmlEsc(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function langInfoFor(langId) {
+  const el = document.getElementById(langId);
+  const lang = (el && el.value) || 'ur';
+  return { lang, rtl: RTL_LANGS.includes(lang) };
+}
+async function buildDocxBlob(text, lang, rtl) {
+  await loadScriptOnce(JSZIP_URLS, 'JSZip');
+  const font = lang === 'ur' ? 'Noto Nastaliq Urdu' : lang === 'ar' ? 'Amiri' : lang === 'hi' ? 'Noto Sans Devanagari' : lang === 'gu' ? 'Noto Sans Gujarati' : 'Calibri';
+  const sz = rtl ? 32 : 24;
+  const rPr = `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:cs="${font}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${rtl ? '<w:rtl/>' : ''}</w:rPr>`;
+  const paras = String(text).replace(/\r\n?/g, '\n').split('\n').map(line =>
+    line.trim() === ''
+      ? `<w:p>${rtl ? '<w:pPr><w:bidi/></w:pPr>' : ''}</w:p>`
+      : `<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}<w:spacing w:after="160" w:line="${rtl ? 480 : 360}" w:lineRule="auto"/></w:pPr><w:r>${rPr}<w:t xml:space="preserve">${xmlEsc(line)}</w:t></w:r></w:p>`
+  ).join('');
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paras}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>${rtl ? '<w:bidi/>' : ''}</w:sectPr></w:body></w:document>`;
+  const zip = new window.JSZip();
+  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  zip.file('word/document.xml', doc);
+  return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+async function exportDocx(filename, text, langId) {
+  if (!text || !text.trim()) { showToast('Export ke liye text nahi hai.', 'error'); return; }
+  try {
+    const { lang, rtl } = langInfoFor(langId);
+    const blob = await buildDocxBlob(text, lang, rtl);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    showToast('.docx download ho gayi!', 'success');
+  } catch (err) { showToast(err.message, 'error'); }
+}
+function exportPdf(text, langId) {
+  if (!text || !text.trim()) { showToast('Export ke liye text nahi hai.', 'error'); return; }
+  const { lang, rtl } = langInfoFor(langId);
+  const family = lang === 'ur' ? "'Noto Nastaliq Urdu','Amiri',serif" : lang === 'ar' ? "'Amiri',serif" : lang === 'hi' ? "'Noto Sans Devanagari',sans-serif" : lang === 'gu' ? "'Noto Sans Gujarati',sans-serif" : "Arial,sans-serif";
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  document.body.appendChild(iframe);
+  const d = iframe.contentWindow.document;
+  d.open();
+  d.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Al-Qalam</title><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Noto+Sans+Devanagari&family=Noto+Sans+Gujarati&display=swap" rel="stylesheet"><style>@page{margin:18mm}body{font-family:${family};font-size:15pt;line-height:${rtl ? 2.4 : 1.7};white-space:pre-wrap;direction:${rtl ? 'rtl' : 'ltr'};text-align:${rtl ? 'right' : 'left'};}</style></head><body>${escapeHtml(text)}</body></html>`);
+  d.close();
+  setTimeout(async () => {
+    try { await iframe.contentWindow.document.fonts.ready; } catch (e) {}
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+    setTimeout(() => iframe.remove(), 60000);
+  }, 900);
+  showToast('Print window mein "Save as PDF" chunein.', 'success');
+}
+function exportQuizDocx() {
+  const txt = quizResultToPlainText(quizCurrentRes, quizCurrentType, quizCurrentIncludeKey);
+  exportDocx((quizCurrentType.startsWith('quiz') ? 'quiz' : quizCurrentType) + '.docx', txt, 'quizLang');
+}
+function exportQuizPdf() {
+  exportPdf(quizResultToPlainText(quizCurrentRes, quizCurrentType, quizCurrentIncludeKey), 'quizLang');
 }
 
 /* ================= UTILITY ================= */
@@ -4045,6 +4594,8 @@ function initShortcuts() {
       if (document.body.classList.contains('focus-mode')) { document.body.classList.remove('focus-mode'); return; }
       if (document.getElementById('apiModal').classList.contains('open')) { closeApiModal(); return; }
       if (document.getElementById('aerabModal').classList.contains('open')) { closeAerabModal(); return; }
+      if (document.getElementById('urduAerabModal').classList.contains('open')) { closeUrduAerabModal(); return; }
+      if (document.getElementById('headingsModal').classList.contains('open')) { closeHeadingsModal(); return; }
     }
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && currentView === 'studio') {
       e.preventDefault(); runAction('all'); return;
