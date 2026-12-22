@@ -1,10 +1,12 @@
-const CACHE_VERSION = 'alqalam-v30';
+const CACHE_VERSION = 'alqalam-v32';
 const FONT_CACHE = 'alqalam-fonts-v1';
 const PRECACHE = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
+    caches.open(CACHE_VERSION)
+      .then((cache) => Promise.all(PRECACHE.map((u) => cache.add(u).catch(() => null))))
+      .then(() => self.skipWaiting())
   );
 });
 
